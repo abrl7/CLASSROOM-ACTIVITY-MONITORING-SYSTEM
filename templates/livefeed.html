@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Feed - BDS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/design.js') }}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .live-feed-container {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 80px;
+      margin-bottom: 40px;
+      height: calc(100vh - 200px);
+    }
+
+    .control-panel {
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(15px);
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+      height: fit-content;
+      max-height: calc(100vh - 220px);
+      overflow-y: auto;
+    }
+
+    .control-panel h2 {
+      font-size: 22px;
+      margin-bottom: 20px;
+      color: #fff;
+    }
+
+    .control-group {
+      margin-bottom: 20px;
+    }
+
+    .control-group label {
+      display: block;
+      font-size: 14px;
+      color: #ffcc80;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+
+    .control-group select,
+    .control-group input {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      background: rgba(63, 81, 181, 0.2);
+      color: #fff;
+      border: 1px solid #3f51b5;
+    }
+
+    .control-group select option {
+      background: #1a1a1a;
+      color: #fff;
+    }
+
+    .control-group input::placeholder {
+      color: #999;
+    }
+
+    .button-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background: #3f51b5;
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #5c6bc0;
+      transform: translateY(-2px);
+    }
+
+    .btn-danger {
+      background: #f44336;
+      color: #fff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #da190b;
+      transform: translateY(-2px);
+    }
+
+    .btn-success {
+      background: #4caf50;
+      color: #fff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #66bb6a;
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: #ff9800;
+      color: #fff;
+      padding: 8px;
+      font-size: 12px;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f57c00;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .video-section {
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(15px);
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .video-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      flex-shrink: 0;
+    }
+
+    .video-header h2 {
+      font-size: 18px;
+      color: #fff;
+      margin: 0;
+    }
+
+    .video-controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    .video-display {
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .fps-overlay {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: bold;
+      z-index: 10;
+      display: none;
+    }
+
+    .video-display:hover .fullscreen-btn {
+      opacity: 1;
+    }
+
+    .video-display img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .fullscreen-btn {
+      position: absolute;
+      bottom: 15px;
+      right: 15px;
+      background: rgba(0, 0, 0, 0.7);
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 18px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 100;
+    }
+
+    .fullscreen-btn:hover {
+      background: rgba(0, 0, 0, 0.9);
+    }
+
+    /* Fullscreen overlay - completely separate from normal DOM flow */
+    #fullscreenOverlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      z-index: 99999;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #fullscreenOverlay.active {
+      display: flex;
+    }
+
+    #fullscreenOverlay img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      width: 100%;
+      height: 100%;
+    }
+
+    #fullscreenExitBtn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(0, 0, 0, 0.7);
+      color: #fff;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 18px;
+      z-index: 100000;
+    }
+
+    #fullscreenExitBtn:hover {
+      background: rgba(0, 0, 0, 0.9);
+    }
+
+    /* Hide body scroll when fullscreen is active */
+    body.fullscreen-active {
+      overflow: hidden;
+    }
+
+    .status-indicator {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 8px;
+      animation: pulse 2s infinite;
+    }
+
+    .status-indicator.active {
+      background: #4caf50;
+    }
+
+    .status-indicator.inactive {
+      background: #999;
+      animation: none;
+    }
+
+    .source-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 10px;
+      background: rgba(63, 81, 181, 0.1);
+      border-radius: 8px;
+      border-left: 3px solid #999;
+    }
+
+    .source-status.available {
+      border-left-color: #4caf50;
+    }
+
+    .source-status.unavailable {
+      border-left-color: #f44336;
+    }
+
+    .source-status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #999;
+      flex-shrink: 0;
+    }
+
+    .source-status-dot.green {
+      background: #4caf50;
+    }
+
+    .source-status-dot.red {
+      background: #f44336;
+    }
+
+    .source-status-text {
+      color: #999;
+      font-size: 13px;
+    }
+
+    .source-status-text.green {
+      color: #4caf50;
+    }
+
+    .source-status-text.red {
+      background: #f44336;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .status-text {
+      font-size: 14px;
+      color: #fff;
+      margin-top: 10px;
+    }
+
+    .stats-live {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .stat-live {
+      background: rgba(63, 81, 181, 0.2);
+      padding: 15px;
+      border-radius: 8px;
+      border-left: 4px solid #3f51b5;
+      text-align: center;
+    }
+
+    .stat-live h4 {
+      font-size: 12px;
+      color: #ffcc80;
+      margin-bottom: 8px;
+    }
+
+    .stat-live p {
+      font-size: 20px;
+      font-weight: bold;
+      color: #fff;
+    }
+
+    @media (max-width: 1024px) {
+      .live-feed-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Analytics sections spacing */
+    .table-section {
+      margin-top: 40px;
+      margin-bottom: 40px;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(15px);
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+    }
+
+    .table-section h2 {
+      color: #fff;
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+
+    /* Chart section styling */
+    .chart-section {
+      margin-top: 40px;
+      margin-bottom: 40px;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(15px);
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+    }
+
+    .chart-section h2 {
+      color: #fff;
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 400px;
+      width: 100%;
+    }
+
+    /* Modal Styles */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.85);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: rgba(0, 0, 0, 0.95);
+      backdrop-filter: blur(15px);
+      padding: 30px;
+      border-radius: 12px;
+      max-width: 500px;
+      width: 90%;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #3f51b5;
+      padding-bottom: 15px;
+    }
+
+    .modal-header h2 {
+      color: #fff;
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 28px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .close-btn:hover {
+      color: #f44336;
+    }
+
+    .modal-body {
+      color: #fff;
+    }
+
+    .video-list {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .video-item {
+      padding: 12px;
+      margin-bottom: 8px;
+      background: rgba(63, 81, 181, 0.2);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border: 2px solid transparent;
+    }
+
+    .video-item:hover {
+      background: rgba(63, 81, 181, 0.3);
+      border-color: #3f51b5;
+    }
+
+    .video-item.selected {
+      background: rgba(63, 81, 181, 0.4);
+      border-color: #3f51b5;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 25px;
+      justify-content: flex-end;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      color: #ffcc80;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+
+    .form-group select,
+    .form-group input {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      background: rgba(63, 81, 181, 0.2);
+      color: #fff;
+      border: 1px solid #3f51b5;
+    }
+
+    .form-group select option {
+      background: #1a1a1a;
+      color: #fff;
+    }
+  </style>
+</head>
+
+<body class="navbar-background">
+
+<!-- Fullscreen overlay for video display -->
+<div id="fullscreenOverlay">
+  <img id="fullscreenImage" src="" alt="Fullscreen video">
+  <button id="fullscreenExitBtn" onclick="exitFullscreen()" title="Exit Fullscreen (ESC)">✕</button>
+</div>
+
+<nav class="navbar">
+  <div class="nav-left">
+    <a href="/admin">Dashboard</a>
+    <a href="/classroom">Classroom</a>
+    <a href="/livefeed" class="active">Live Feed</a>
+    <a href="/analytics">Analytics</a>
+  </div>
+  <div class="nav-right">
+    <a href="/logout" class="user-menu">
+      <div id="userName" style="font-weight: bold;"></div>
+      <span>Logout</span>
+    </a>
+    <a href="/aboutus">About Us</a>
+  </div>
+</nav>
+
+<div class="dashboard-wrapper">
+  <div class="dashboard-container">
+
+    <!-- LIVE FEED SECTION -->
+    <div class="live-feed-container">
+      <!-- CONTROL PANEL -->
+      <div class="control-panel">
+        <h2>Detection Controls</h2>
+        
+        <!-- 1. CLASSROOM SELECTION (FIRST - REQUIRED) -->
+        <div class="control-group">
+          <label>Select Classroom </label>
+          <select id="classroomSelect">
+            <option value="">Loading classrooms...</option>
+          </select>
+        </div>
+
+        <!-- 2. SESSION NAME (AUTO-GENERATES) -->
+        <div class="control-group">
+          <label>Session Name</label>
+          <input type="text" id="sessionName" placeholder="e.g. Session 1 (optional)" disabled>
+        </div>
+
+        <!-- 3. VIDEO SOURCE -->
+        <div class="control-group">
+          <label>Video Source</label>
+          <select id="videoSource" disabled>
+            <option value="">-- Select Video Source --</option>
+            <option value="webcam">Webcam</option>
+            <option value="camera">Camera</option>
+            <option value="test_sample">Pre-recorded</option>
+          </select>
+        </div>
+
+        <!-- 4. SOURCE STATUS INDICATOR -->
+        <div class="source-status" id="sourceStatus">
+          <div class="source-status-dot" id="sourceStatusDot"></div>
+          <span class="source-status-text" id="sourceStatusText">Select source</span>
+        </div>
+
+        <!-- 6. START/STOP BUTTONS -->
+        <div class="button-group">
+          <button class="btn btn-primary" id="startBtn" onclick="startDetection()">Start Detection</button>
+          <button class="btn btn-danger" id="stopBtn" onclick="stopDetection()" disabled>Stop Detection</button>
+        </div>
+
+        <div class="status-text">
+          <span class="status-indicator inactive" id="statusIndicator"></span>
+          <span id="statusText">Not ready</span>
+        </div>
+      </div>
+
+      <!-- VIDEO SECTION -->
+      <div class="video-section">
+        <div class="video-header">
+          <h2>Behavior Detector</h2>
+          <div class="video-controls">
+            <button class="btn btn-secondary" id="attendanceBtn" onclick="markAttendance()" disabled title="Mark Attendance">
+              📋 Attendance
+            </button>
+          </div>
+        </div>
+        <div class="video-display" id="videoDisplay">
+          <div class="fps-overlay" id="fpsOverlay">
+            <span id="fpsValue">0</span> FPS
+          </div>
+          <div id="noVideoMessage" style="text-align: center; color: #999;">
+            <p>No video selected</p>
+            <p style="font-size: 12px; margin-top: 10px;">Select a classroom, video source and click "Start Detection"</p>
+          </div>
+          <img id="videoFrame" src="" style="display: none;">
+          <button class="fullscreen-btn" id="fullscreenBtn" onclick="toggleFullscreen()" title="Fullscreen">⛶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BEHAVIOR SUMMARY AND CHARTS REMOVED - Analytics stored in database -->
+
+  </div>
+</div>
+
+<!-- Camera Setup Modal -->
+<div id="cameraSetupModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Camera Setup</h2>
+      <button class="close-btn" onclick="closeCameraSetupModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Connection Type</label>
+        <select id="connectionType">
+          <option value="usb">USB Connection</option>
+          <option value="wifi">WiFi Streaming</option>
+        </select>
+      </div>
+      
+      <div id="usbSetup" class="form-group">
+        <label>Select Camera</label>
+        <select id="cameraId">
+          <option value="">Loading cameras...</option>
+        </select>
+      </div>
+      
+      <div id="wifiSetup" class="form-group" style="display: none;">
+        <label>Camera IP Address or Stream URL</label>
+        <input type="text" id="cameraIp" placeholder="e.g. http://192.168.1.5:8080/video">
+        <small style="display:block; margin-top:6px; color:#bbb; line-height:1.4;">
+          Copy the address your phone/camera app shows. Also accepts
+          <code>IP:port</code> or just the IP (port 8554 is tried).
+          The camera must be on the same WiFi as this computer.
+        </small>
+      </div>
+      
+      <div class="modal-actions">
+        <button class="btn btn-danger" onclick="closeCameraSetupModal()">Cancel</button>
+        <button class="btn btn-success" onclick="establishConnection()">Establish Connection</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pre-recorded Video Selection Modal -->
+<div id="videoSelectionModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Select Pre-recorded Video</h2>
+      <button class="close-btn" onclick="closeVideoSelectionModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="video-list" id="videoList">
+        <p style="text-align: center; color: #999;">Loading videos...</p>
+      </div>
+      
+      <div class="modal-actions">
+        <button class="btn btn-danger" onclick="closeVideoSelectionModal()">Cancel</button>
+        <button class="btn btn-success" id="selectVideoBtn" onclick="confirmVideoSelection()" disabled>Select Video</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Attendance Modal -->
+<div id="attendanceModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10000; align-items: center; justify-content: center;">
+  <div style="background: rgba(0, 0, 0, 0.95); backdrop-filter: blur(15px); padding: 30px; border-radius: 12px; max-width: 600px; width: 90%; box-shadow: 0 8px 25px rgba(0,0,0,0.5);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+      <h2 style="color: #fff; margin: 0;">Attendance Marked</h2>
+      <button onclick="closeAttendanceModal()" style="background: none; border: none; color: #fff; font-size: 24px; cursor: pointer;">✕</button>
+    </div>
+    
+    <div id="attendanceContent" style="color: #fff;">
+      <p id="attendanceMessage" style="margin-bottom: 20px;"></p>
+      
+      <div id="recognizedStudentsList" style="max-height: 400px; overflow-y: auto;">
+        <!-- Recognized students will be listed here -->
+      </div>
+    </div>
+    
+    <div style="margin-top: 20px; text-align: right;">
+      <button class="btn btn-primary" onclick="closeAttendanceModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  © 2025 Classroom Activity Monitoring (CAM) System. All Rights Reserved.
+</footer>
+
+<script>
+let currentSessionId = null;
+let isDetecting = false;
+let liveAnalytics = {};
+let frameUpdateInterval = null;
+let isFullscreen = false;
+let videoEnded = false;
+let selectedClassroomId = null;
+
+// Load user info
+async function loadUserInfo() {
+  try {
+    const response = await fetch("/api/user");
+    const data = await response.json();
+    if (data.user) {
+      document.getElementById("userName").innerText = data.user.full_name;
+    }
+  } catch (error) {
+    console.error("Error loading user info:", error);
+  }
+}
+
+// Generate session name automatically per classroom
+async function generateSessionName(classroomId) {
+  try {
+    const response = await fetch(`/api/classrooms/${classroomId}/sessions`);
+    const data = await response.json();
+    
+    if (data.success && data.sessions) {
+      // Count all sessions for this classroom (regardless of name pattern)
+      const sessionCount = data.sessions.length;
+      return `Session ${sessionCount + 1}`;
+    }
+  } catch (error) {
+    console.error("Error generating session name:", error);
+  }
+  return "Session 1";
+}
+
+// Check if session name already exists for the classroom
+async function checkSessionNameExists(classroomId, sessionName) {
+  try {
+    const response = await fetch(`/api/classrooms/${classroomId}/sessions`);
+    const data = await response.json();
+    
+    if (data.success && data.sessions) {
+      // Check if any session has the same name (case-insensitive)
+      return data.sessions.some(session => 
+        session.session_name.toLowerCase() === sessionName.toLowerCase()
+      );
+    }
+  } catch (error) {
+    console.error("Error checking session name:", error);
+  }
+  return false;
+}
+
+// Reset video source selection to default
+function resetVideoSource() {
+  const videoSourceSelect = document.getElementById("videoSource");
+  const classroomSelect = document.getElementById("classroomSelect");
+  const sessionInput = document.getElementById("sessionName");
+  
+  videoSourceSelect.value = "";
+  selectedVideoPath = null;
+  updateSourceStatus("", "Select source");
+  
+  // Disable video source and session name if no classroom selected
+  if (!classroomSelect.value) {
+    videoSourceSelect.disabled = true;
+    sessionInput.disabled = true;
+  }
+}
+
+// Update source status indicator
+function updateSourceStatus(status, text) {
+  const statusDiv = document.getElementById("sourceStatus");
+  const statusDot = document.getElementById("sourceStatusDot");
+  const statusText = document.getElementById("sourceStatusText");
+  
+  // Remove all status classes
+  statusDiv.classList.remove("available", "unavailable");
+  statusDot.classList.remove("green", "red");
+  statusText.classList.remove("green", "red");
+  
+  if (status === "available") {
+    statusDiv.classList.add("available");
+    statusDot.classList.add("green");
+    statusText.classList.add("green");
+  } else if (status === "unavailable") {
+    statusDiv.classList.add("unavailable");
+    statusDot.classList.add("red");
+    statusText.classList.add("red");
+  }
+  
+  statusText.innerText = text;
+}
+
+// Check webcam availability
+async function checkWebcamAvailability() {
+  // The server (not the browser) captures the video, so ask the server
+  // whether it can open the camera. On macOS this also surfaces the
+  // camera-permission hint when access is blocked.
+  updateSourceStatus("", "Checking camera...");
+  try {
+    const response = await fetch("/api/get_available_cameras");
+    const data = await response.json();
+    if (data.success && data.cameras.some(c => c.id === 0)) {
+      updateSourceStatus("available", "Source available");
+      return true;
+    }
+    updateSourceStatus("unavailable", "Source unavailable");
+    alert("⚠️ " + (data.message || "No camera found"));
+    return false;
+  } catch (error) {
+    updateSourceStatus("unavailable", "Source unavailable");
+    return false;
+  }
+}
+
+// Load classrooms for selection
+async function loadClassroomsForSelection() {
+  console.log("[DEBUG] Loading classrooms...");
+  try {
+    const response = await fetch("/api/classrooms");
+    console.log("[DEBUG] Response status:", response.status);
+    
+    const data = await response.json();
+    console.log("[DEBUG] Response data:", data);
+    
+    const select = document.getElementById("classroomSelect");
+    
+    if (!select) {
+      console.error("[ERROR] Classroom select element not found!");
+      return;
+    }
+    
+    select.innerHTML = '<option value="">-- Select Classroom --</option>';
+    
+    if (data.success && data.classrooms && data.classrooms.length > 0) {
+      console.log(`[DEBUG] Found ${data.classrooms.length} classrooms`);
+      data.classrooms.forEach(classroom => {
+        const option = document.createElement("option");
+        option.value = classroom.id;
+        option.textContent = `${classroom.classroom_name} (${classroom.student_count} students)`;
+        select.appendChild(option);
+      });
+      console.log("[DEBUG] Classrooms loaded successfully");
+    } else {
+      console.warn("[WARN] No classrooms available");
+      select.innerHTML = '<option value="">No classrooms available</option>';
+    }
+  } catch (error) {
+    console.error("[ERROR] Error loading classrooms:", error);
+    const select = document.getElementById("classroomSelect");
+    if (select) {
+      select.innerHTML = '<option value="">Error loading classrooms</option>';
+    }
+  }
+}
+
+// Load test videos
+async function loadTestVideos() {
+  try {
+    const response = await fetch("/api/test_videos");
+    const data = await response.json();
+    
+    const select = document.getElementById("testVideoSelect");
+    select.innerHTML = "";
+    
+    if (data.videos && data.videos.length > 0) {
+      data.videos.forEach(video => {
+        const option = document.createElement("option");
+        option.value = video;
+        option.textContent = video;
+        select.appendChild(option);
+      });
+    } else {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "No test videos found";
+      select.appendChild(option);
+    }
+  } catch (error) {
+    console.error("Error loading test videos:", error);
+  }
+}
+
+// Handle video source change
+document.getElementById("videoSource").addEventListener("change", async function() {
+  // Check if classroom is selected first
+  const classroomId = document.getElementById("classroomSelect").value;
+  if (!classroomId) {
+    alert("⚠️ Please select a classroom first");
+    this.value = "";
+    return;
+  }
+  
+  // Reset status
+  updateSourceStatus("", "Select source");
+  
+  if (this.value === "test_sample") {
+    // Open video selection modal
+    openVideoSelectionModal();
+  } else if (this.value === "camera") {
+    // Open camera setup modal
+    openCameraSetupModal();
+  } else if (this.value === "webcam") {
+    // Check webcam availability automatically
+    const available = await checkWebcamAvailability();
+    if (available) {
+      checkReadiness();
+    }
+  } else {
+    // No source selected
+    checkReadiness();
+  }
+});
+
+// Load available cameras
+async function loadAvailableCameras() {
+  try {
+    const response = await fetch("/api/get_available_cameras");
+    const data = await response.json();
+    
+    const cameraSelect = document.getElementById("cameraId");
+    cameraSelect.innerHTML = "";
+    
+    if (data.success && data.cameras.length > 0) {
+      data.cameras.forEach(camera => {
+        const option = document.createElement("option");
+        option.value = camera.id;
+        option.text = `${camera.name} (${camera.resolution} @ ${camera.fps}fps)`;
+        cameraSelect.appendChild(option);
+      });
+    } else {
+      const option = document.createElement("option");
+      option.value = "";
+      option.text = "No cameras found";
+      option.disabled = true;
+      cameraSelect.appendChild(option);
+    }
+  } catch (error) {
+    console.error("Error loading cameras:", error);
+    const cameraSelect = document.getElementById("cameraId");
+    cameraSelect.innerHTML = '<option value="">Error loading cameras</option>';
+  }
+}
+
+// Handle connection type change
+document.getElementById("connectionType").addEventListener("change", function() {
+  const usbSetup = document.getElementById("usbSetup");
+  const wifiSetup = document.getElementById("wifiSetup");
+  
+  if (this.value === "usb") {
+    usbSetup.style.display = "block";
+    wifiSetup.style.display = "none";
+    loadAvailableCameras();
+  } else {
+    usbSetup.style.display = "none";
+    wifiSetup.style.display = "block";
+  }
+});
+
+// Handle classroom selection
+document.getElementById("classroomSelect").addEventListener("change", async function() {
+  selectedClassroomId = this.value;
+  const videoSourceSelect = document.getElementById("videoSource");
+  const sessionInput = document.getElementById("sessionName");
+  
+  if (selectedClassroomId) {
+    // Enable video source and session name
+    videoSourceSelect.disabled = false;
+    sessionInput.disabled = false;
+    
+    // Keep placeholder as "e.g. Session 1" - don't change it
+    // Clear the input value so placeholder shows
+    if (!sessionInput.value || sessionInput.value.match(/^Session \d+$/)) {
+      sessionInput.value = "";
+    }
+  } else {
+    // Disable video source and session name if no classroom selected
+    videoSourceSelect.disabled = true;
+    videoSourceSelect.value = "";
+    sessionInput.disabled = true;
+    sessionInput.placeholder = "e.g. Session 1";
+    sessionInput.value = "";
+    updateSourceStatus("", "Select source");
+  }
+  
+  checkReadiness();
+});
+
+// Handle session name input
+document.getElementById("sessionName").addEventListener("input", function() {
+  checkReadiness();
+});
+
+// Handle session name blur (when user leaves the input field)
+document.getElementById("sessionName").addEventListener("blur", async function() {
+  const sessionName = this.value.trim();
+  const classroomId = document.getElementById("classroomSelect").value;
+  
+  if (sessionName && classroomId) {
+    const exists = await checkSessionNameExists(classroomId, sessionName);
+    if (exists) {
+      // Show warning styling
+      this.style.borderColor = "#f44336";
+      this.style.backgroundColor = "rgba(244, 67, 54, 0.1)";
+      
+      // Show tooltip or message
+      const existingWarning = document.getElementById("sessionNameWarning");
+      if (!existingWarning) {
+        const warning = document.createElement("div");
+        warning.id = "sessionNameWarning";
+        warning.style.color = "#f44336";
+        warning.style.fontSize = "12px";
+        warning.style.marginTop = "5px";
+        warning.textContent = "⚠️ This session name already exists";
+        this.parentElement.appendChild(warning);
+      }
+    } else {
+      // Remove warning styling
+      this.style.borderColor = "#3f51b5";
+      this.style.backgroundColor = "rgba(63, 81, 181, 0.2)";
+      
+      // Remove warning message
+      const existingWarning = document.getElementById("sessionNameWarning");
+      if (existingWarning) {
+        existingWarning.remove();
+      }
+    }
+  }
+});
+
+// Handle session name focus (when user clicks on the input)
+document.getElementById("sessionName").addEventListener("focus", function() {
+  // Remove warning styling when user starts typing again
+  this.style.borderColor = "#3f51b5";
+  this.style.backgroundColor = "rgba(63, 81, 181, 0.2)";
+  
+  const existingWarning = document.getElementById("sessionNameWarning");
+  if (existingWarning) {
+    existingWarning.remove();
+  }
+});
+
+// Check if system is ready to start
+function checkReadiness() {
+  const classroomId = document.getElementById("classroomSelect").value;
+  const videoSource = document.getElementById("videoSource").value;
+  const statusText = document.getElementById("statusText");
+  const statusDot = document.getElementById("sourceStatusDot");
+  
+  // Check if classroom is selected
+  if (!classroomId) {
+    statusText.innerText = "Not ready";
+    return false;
+  }
+  
+  // Check if video source is available
+  const isSourceAvailable = statusDot.classList.contains("green");
+  
+  if (isSourceAvailable) {
+    statusText.innerText = "Ready to start";
+    return true;
+  } else {
+    statusText.innerText = "Not ready";
+    return false;
+  }
+}
+
+// Open camera setup modal
+function openCameraSetupModal() {
+  const modal = document.getElementById("cameraSetupModal");
+  modal.classList.add("active");
+  
+  // Load cameras if USB is selected
+  const connectionType = document.getElementById("connectionType").value;
+  if (connectionType === "usb") {
+    loadAvailableCameras();
+  }
+}
+
+// Close camera setup modal
+function closeCameraSetupModal() {
+  const modal = document.getElementById("cameraSetupModal");
+  modal.classList.remove("active");
+  
+  // Reset video source if connection was not established
+  const statusDot = document.getElementById("sourceStatusDot");
+  if (!statusDot.classList.contains("green")) {
+    resetVideoSource();
+  }
+}
+
+// Open video selection modal
+function openVideoSelectionModal() {
+  const modal = document.getElementById("videoSelectionModal");
+  modal.classList.add("active");
+  loadTestVideosForModal();
+}
+
+// Close video selection modal
+function closeVideoSelectionModal() {
+  const modal = document.getElementById("videoSelectionModal");
+  modal.classList.remove("active");
+  
+  // Reset video source if no video was selected
+  if (!selectedVideoPath) {
+    resetVideoSource();
+  }
+}
+
+let selectedVideoPath = null;
+
+// Load test videos for modal
+async function loadTestVideosForModal() {
+  try {
+    const response = await fetch("/api/test_videos");
+    const data = await response.json();
+    
+    const videoList = document.getElementById("videoList");
+    videoList.innerHTML = "";
+    
+    if (data.videos && data.videos.length > 0) {
+      data.videos.forEach(video => {
+        const videoItem = document.createElement("div");
+        videoItem.className = "video-item";
+        videoItem.textContent = video;
+        videoItem.onclick = function() {
+          // Remove selection from all items
+          document.querySelectorAll(".video-item").forEach(item => {
+            item.classList.remove("selected");
+          });
+          // Select this item
+          this.classList.add("selected");
+          selectedVideoPath = video;
+          document.getElementById("selectVideoBtn").disabled = false;
+        };
+        videoList.appendChild(videoItem);
+      });
+    } else {
+      videoList.innerHTML = '<p style="text-align: center; color: #999;">No test videos found</p>';
+    }
+  } catch (error) {
+    console.error("Error loading test videos:", error);
+    const videoList = document.getElementById("videoList");
+    videoList.innerHTML = '<p style="text-align: center; color: #f44336;">Error loading videos</p>';
+  }
+}
+
+// Confirm video selection
+function confirmVideoSelection() {
+  if (selectedVideoPath) {
+    updateSourceStatus("available", "Source available");
+    closeVideoSelectionModal();
+    checkReadiness();
+  }
+}
+
+// Establish connection for camera
+async function establishConnection() {
+  const connectionType = document.getElementById("connectionType").value;
+  const cameraId = parseInt(document.getElementById("cameraId").value) || 0;
+  const cameraIp = document.getElementById("cameraIp").value;
+  
+  if (connectionType === "wifi" && !cameraIp) {
+    alert("Please enter the camera IP address or stream URL");
+    return;
+  }
+  
+  if (connectionType === "usb" && !document.getElementById("cameraId").value) {
+    alert("Please select a camera");
+    return;
+  }
+  
+  try {
+    updateSourceStatus("", "Connecting...");
+    
+    const response = await fetch("/api/verify_camera", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ 
+        connection_type: connectionType,
+        camera_id: cameraId,
+        camera_ip: cameraIp
+      })
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      updateSourceStatus("available", "Source available");
+      closeCameraSetupModal();
+      checkReadiness();
+      alert("✓ " + data.message);
+    } else {
+      updateSourceStatus("unavailable", "Source unavailable");
+      alert("✗ " + data.message);
+    }
+  } catch (error) {
+    updateSourceStatus("unavailable", "Source unavailable");
+    alert("✗ Error: " + error.message);
+  }
+}
+
+// Toggle fullscreen
+function toggleFullscreen() {
+  const videoFrame = document.getElementById("videoFrame");
+  const fullscreenOverlay = document.getElementById("fullscreenOverlay");
+  const fullscreenImage = document.getElementById("fullscreenImage");
+  const body = document.body;
+  
+  isFullscreen = !isFullscreen;
+  
+  if (isFullscreen) {
+    // Enter fullscreen mode
+    console.log("Entering fullscreen mode");
+    
+    // Copy current frame to fullscreen overlay
+    if (videoFrame.src) {
+      fullscreenImage.src = videoFrame.src;
+    }
+    
+    // Show overlay
+    fullscreenOverlay.classList.add("active");
+    body.classList.add("fullscreen-active");
+  } else {
+    // Exit fullscreen mode
+    console.log("Exiting fullscreen mode");
+    exitFullscreen();
+  }
+}
+
+// Exit fullscreen
+function exitFullscreen() {
+  const fullscreenOverlay = document.getElementById("fullscreenOverlay");
+  const fullscreenImage = document.getElementById("fullscreenImage");
+  const body = document.body;
+  
+  console.log("Exiting fullscreen");
+  isFullscreen = false;
+  fullscreenOverlay.classList.remove("active");
+  body.classList.remove("fullscreen-active");
+  fullscreenImage.src = "";
+}
+
+// Start detection
+async function startDetection() {
+  const source = document.getElementById("videoSource").value;
+  const classroomId = document.getElementById("classroomSelect").value;
+  const sessionInput = document.getElementById("sessionName");
+  let sessionName = sessionInput.value.trim();
+  
+  // Validate classroom selection (REQUIRED)
+  if (!classroomId) {
+    alert("⚠️ Please select a classroom before starting detection");
+    return;
+  }
+  
+  // Check if source is available
+  if (!checkReadiness()) {
+    alert("⚠️ Please complete all setup steps before starting detection");
+    return;
+  }
+  
+  // Use auto-generated name if no session name entered
+  if (!sessionName) {
+    sessionName = await generateSessionName(classroomId);
+  } else {
+    // Check if session name already exists
+    const exists = await checkSessionNameExists(classroomId, sessionName);
+    if (exists) {
+      alert(`⚠️ Session name "${sessionName}" already exists for this classroom. Please choose a different name.`);
+      sessionInput.focus();
+      return;
+    }
+  }
+  
+  let videoPath = null;
+  let connectionType = null;
+  let cameraId = null;
+  let cameraIp = null;
+  
+  if (source === "test_sample") {
+    videoPath = selectedVideoPath;
+    if (!videoPath) {
+      alert("Please select a video");
+      return;
+    }
+  } else if (source === "camera") {
+    connectionType = document.getElementById("connectionType").value;
+    if (connectionType === "usb") {
+      cameraId = parseInt(document.getElementById("cameraId").value) || 0;
+    } else {
+      cameraIp = document.getElementById("cameraIp").value;
+      if (!cameraIp) {
+        alert("Please enter camera IP address");
+        return;
+      }
+    }
+  }
+  
+  videoEnded = false;
+  
+  try {
+    document.getElementById("startBtn").disabled = true;
+    document.getElementById("statusText").innerText = "Initializing detection...";
+    
+    const response = await fetch("/start_live_detection", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        source: source,
+        video_path: videoPath,
+        connection_type: connectionType,
+        camera_id: cameraId,
+        camera_ip: cameraIp,
+        session_name: sessionName,
+        classroom_id: classroomId
+      })
+    });
+    
+    const data = await response.json();
+    
+    if (data.status === "started") {
+      currentSessionId = data.session_id;
+      isDetecting = true;
+      selectedClassroomId = classroomId;
+      
+      document.getElementById("startBtn").disabled = true;
+      document.getElementById("stopBtn").disabled = false;
+      document.getElementById("attendanceBtn").disabled = false;
+      document.getElementById("fullscreenBtn").style.display = "block";
+      document.getElementById("fpsOverlay").style.display = "block";
+      document.getElementById("statusIndicator").classList.remove("inactive");
+      document.getElementById("statusIndicator").classList.add("active");
+      document.getElementById("statusText").innerText = "Detecting behaviors...";
+      document.getElementById("noVideoMessage").style.display = "none";
+      
+      const img = document.getElementById("videoFrame");
+      img.style.opacity = "1";
+      img.style.display = "none";
+      
+      frameUpdateInterval = setInterval(updateLiveFrame, 50);
+    } else {
+      document.getElementById("startBtn").disabled = false;
+      checkReadiness();
+      alert("Failed to start detection: " + data.message);
+    }
+  } catch (error) {
+    document.getElementById("startBtn").disabled = false;
+    checkReadiness();
+    alert("Error starting detection: " + error.message);
+  }
+}
+
+// Stop detection
+async function stopDetection() {
+  if (!currentSessionId) return;
+  
+  try {
+    // Immediately stop frame updates
+    clearInterval(frameUpdateInterval);
+    isDetecting = false;
+    videoEnded = true;
+    
+    const response = await fetch("/stop_live_detection", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: currentSessionId })
+    });
+    
+    const data = await response.json();
+    
+    if (data.status === "stopped") {
+      // Clear the video display completely
+      const img = document.getElementById("videoFrame");
+      const noVideoMessage = document.getElementById("noVideoMessage");
+      const fpsOverlay = document.getElementById("fpsOverlay");
+      
+      // Force clear the image
+      img.src = "";
+      img.style.display = "none";
+      img.style.opacity = "0";
+      fpsOverlay.style.display = "none";
+      noVideoMessage.style.display = "block";
+      
+      currentSessionId = null;
+      selectedClassroomId = null;
+      
+      document.getElementById("startBtn").disabled = false;
+      document.getElementById("stopBtn").disabled = true;
+      document.getElementById("attendanceBtn").disabled = true;
+      document.getElementById("fullscreenBtn").style.display = "none";
+      document.getElementById("statusIndicator").classList.remove("active");
+      document.getElementById("statusIndicator").classList.add("inactive");
+      document.getElementById("statusText").innerText = "Detection stopped - Analytics saved to database";
+      
+      // Exit fullscreen if active
+      if (isFullscreen) {
+        exitFullscreen();
+      }
+      
+      // Reset FPS display
+      document.getElementById("fpsValue").innerText = "0";
+      
+      // Reset video source selection to default
+      resetVideoSource();
+      
+      // Show success message
+      setTimeout(() => {
+        checkReadiness();
+      }, 3000);
+    }
+  } catch (error) {
+    alert("Error stopping detection: " + error.message);
+  }
+}
+
+// Handle ESC key for fullscreen exit
+document.addEventListener("keydown", function(event) {
+  if (event.key === "Escape" && isFullscreen) {
+    exitFullscreen();
+  }
+});
+
+// Update live frame with optimizations
+let lastFrameUpdate = 0;
+const frameUpdateDelay = 50; // ~20 FPS for better performance
+
+async function updateLiveFrame() {
+  if (!currentSessionId || !isDetecting) return;
+  
+  const now = Date.now();
+  if (now - lastFrameUpdate < frameUpdateDelay) {
+    return;
+  }
+  lastFrameUpdate = now;
+  
+  try {
+    const response = await fetch(`/get_live_frame?session_id=${currentSessionId}`);
+    const data = await response.json();
+    
+    // Check if video ended first
+    if (data.video_ended && !videoEnded) {
+      console.log("Video ended detected from server");
+      videoEnded = true;
+      stopDetection();
+      return;
+    }
+    
+    if (data.frame) {
+      const img = document.getElementById("videoFrame");
+      const fullscreenImage = document.getElementById("fullscreenImage");
+      const fpsValue = document.getElementById("fpsValue");
+      
+      // Update frame
+      img.src = "data:image/jpeg;base64," + data.frame;
+      img.style.display = "block";
+      
+      // Update FPS overlay
+      if (data.fps) {
+        fpsValue.innerText = data.fps.toFixed(1);
+      }
+      
+      // Also update fullscreen image if in fullscreen mode
+      if (isFullscreen) {
+        fullscreenImage.src = img.src;
+      }
+    } else if (data.error) {
+      // Only stop if it's a real error, not just "no frame yet"
+      if (!data.error.includes("Initializing") && !videoEnded) {
+        console.log("Error from server:", data.error);
+        videoEnded = true;
+        stopDetection();
+      }
+    }
+  } catch (error) {
+    console.error("Error updating frame:", error);
+  }
+}
+
+// ==================== ATTENDANCE FUNCTIONS ====================
+
+async function markAttendance() {
+  if (!currentSessionId) {
+    alert("No active detection session");
+    return;
+  }
+  
+  const classroomId = selectedClassroomId || document.getElementById("classroomSelect").value;
+  
+  if (!classroomId) {
+    alert("No classroom selected");
+    return;
+  }
+  
+  try {
+    document.getElementById("attendanceBtn").disabled = true;
+    document.getElementById("attendanceBtn").innerText = "⏳ Processing...";
+    
+    const response = await fetch("/api/mark_attendance", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ 
+        session_id: currentSessionId,
+        classroom_id: classroomId
+      })
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      showAttendanceModal(data.recognized_students, data.unknown_faces);
+    } else {
+      alert(data.message || "Failed to mark attendance");
+    }
+    
+  } catch (error) {
+    alert("Error marking attendance: " + error.message);
+  } finally {
+    document.getElementById("attendanceBtn").disabled = false;
+    document.getElementById("attendanceBtn").innerText = "📋 Attendance";
+  }
+}
+
+function showAttendanceModal(recognizedStudents, unknownFaces) {
+  const modal = document.getElementById("attendanceModal");
+  const messageEl = document.getElementById("attendanceMessage");
+  const listEl = document.getElementById("recognizedStudentsList");
+  
+  let totalDetected = (recognizedStudents ? recognizedStudents.length : 0) + (unknownFaces ? unknownFaces.length : 0);
+  messageEl.innerText = `Attendance marked! Detected ${totalDetected} face(s) in the frame.`;
+  
+  let html = '';
+  
+  // Show recognized students
+  if (recognizedStudents && recognizedStudents.length > 0) {
+    html += '<h3 style="color: #4caf50; margin-bottom: 15px;">✓ Recognized Students:</h3>';
+    html += '<div style="display: grid; gap: 10px; margin-bottom: 30px;">';
+    recognizedStudents.forEach(student => {
+      html += `
+        <div style="background: rgba(76, 175, 80, 0.2); padding: 15px; border-radius: 8px; border-left: 4px solid #4caf50;">
+          <div style="font-weight: bold; font-size: 16px; margin-bottom: 5px;">${student.name}</div>
+          <div style="font-size: 14px; color: #aaa;">
+            Roll Number: ${student.roll_number} | 
+            Confidence: ${(student.confidence * 100).toFixed(1)}%
+          </div>
+        </div>
+      `;
+    });
+    html += '</div>';
+  } else {
+    html += '<p style="color: #999; margin-bottom: 20px;">No registered students detected in the frame.</p>';
+  }
+  
+  // Show unknown faces
+  if (unknownFaces && unknownFaces.length > 0) {
+    html += '<h3 style="color: #f44336; margin-bottom: 15px;">✗ Unknown Faces:</h3>';
+    html += '<div style="display: grid; gap: 10px;">';
+    unknownFaces.forEach((face, index) => {
+      html += `
+        <div style="background: rgba(244, 67, 54, 0.2); padding: 15px; border-radius: 8px; border-left: 4px solid #f44336; display: flex; align-items: center; gap: 15px;">
+          <img src="data:image/jpeg;base64,${face.image}" style="width: 80px; height: 80px; border-radius: 8px; object-fit: cover; border: 2px solid #f44336;">
+          <div>
+            <div style="font-weight: bold; font-size: 16px; margin-bottom: 5px;">Unknown Person ${index + 1}</div>
+            <div style="font-size: 14px; color: #aaa;">Not in classroom database</div>
+          </div>
+        </div>
+      `;
+    });
+    html += '</div>';
+  }
+  
+  listEl.innerHTML = html;
+  modal.style.display = "flex";
+}
+
+function closeAttendanceModal() {
+  document.getElementById("attendanceModal").style.display = "none";
+}
+
+// Close modal on ESC key
+document.addEventListener("keydown", function(event) {
+  if (event.key === "Escape") {
+    closeAttendanceModal();
+  }
+});
+
+// Initialize on page load
+document.addEventListener("DOMContentLoaded", function() {
+  console.log("[DEBUG] DOM Content Loaded - Initializing...");
+  loadUserInfo();
+  
+  // Small delay to ensure DOM is fully ready
+  setTimeout(function() {
+    console.log("[DEBUG] Calling loadClassroomsForSelection...");
+    loadClassroomsForSelection();
+  }, 100);
+  
+  // Add fullscreen exit button listener
+  const exitBtn = document.getElementById("fullscreenExitBtn");
+  if (exitBtn) {
+    exitBtn.addEventListener("click", function(e) {
+      e.stopPropagation();
+      exitFullscreen();
+    });
+  }
+});
+
+// ESC key handler for modals
+document.addEventListener("keydown", function(event) {
+  if (event.key === "Escape") {
+    closeCameraSetupModal();
+    closeVideoSelectionModal();
+  }
+});
+</script>
+
+</body>
+</html>

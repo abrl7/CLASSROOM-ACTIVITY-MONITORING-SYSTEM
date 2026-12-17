@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Us | BDS</title>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/design.js') }}"></script>
+  <style>
+    /* Expandable Box Styles */
+    .detail-box {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(15px);
+      border-radius: 15px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9);
+      border: 2px solid #3f51b5;
+      width: 90%;
+      max-width: 900px;
+      height: 85vh;
+      max-height: 750px;
+      padding: 0;
+      animation: expandBox 0.4s ease-out;
+      overflow: hidden;
+    }
+
+    .detail-box.active {
+      display: flex;
+    }
+
+    @keyframes expandBox {
+      from {
+        width: 300px;
+        height: 300px;
+        opacity: 0;
+      }
+      to {
+        width: 90%;
+        height: 85vh;
+        opacity: 1;
+      }
+    }
+
+    .detail-box-overlay {
+      display: none;
+      position: fixed;
+      z-index: 999;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      animation: fadeIn 0.3s ease-in;
+    }
+
+    .detail-box-overlay.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .detail-box-content {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .detail-box-image {
+      flex: 0 0 50%;
+      background: rgba(63, 81, 181, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+    }
+
+    .detail-box-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 3px solid #3f51b5;
+    }
+
+    .detail-box-info {
+      flex: 1;
+      padding: 30px;
+      overflow-y: auto;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .detail-box-info::-webkit-scrollbar {
+      display: none;
+    }
+
+    .detail-box-info {
+      scrollbar-width: none;
+    }
+
+    .close-detail-btn {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      font-size: 32px;
+      font-weight: bold;
+      color: #ffcc80;
+      cursor: pointer;
+      transition: 0.3s;
+      z-index: 1001;
+      background: rgba(0, 0, 0, 0.5);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-detail-btn:hover {
+      color: #ff9800;
+      background: rgba(0, 0, 0, 0.8);
+    }
+
+    .detail-box-info h2 {
+      font-size: 32px;
+      color: #ffcc80;
+      margin-bottom: 5px;
+    }
+
+    .detail-box-info .role {
+      font-size: 18px;
+      color: #3f51b5;
+      font-weight: bold;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid rgba(63, 81, 181, 0.3);
+    }
+
+    .detail-item {
+      margin: 15px 0;
+      padding: 12px;
+      background: rgba(63, 81, 181, 0.2);
+      border-left: 4px solid #3f51b5;
+      border-radius: 5px;
+    }
+
+    .detail-label {
+      color: #ffcc80;
+      font-weight: bold;
+      font-size: 13px;
+      text-transform: uppercase;
+    }
+
+    .detail-value {
+      color: #fff;
+      font-size: 15px;
+      margin-top: 5px;
+    }
+
+    .description {
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(63, 81, 181, 0.15);
+      border-radius: 8px;
+      line-height: 1.7;
+      font-size: 14px;
+      flex: 1;
+    }
+
+    @media (max-width: 768px) {
+      .detail-box {
+        width: 95%;
+        height: 90vh;
+        max-width: 100%;
+      }
+
+      .detail-box-content {
+        flex-direction: column;
+      }
+
+      .detail-box-image {
+        flex: 0 0 40%;
+      }
+
+      .detail-box-info {
+        flex: 1;
+        padding: 20px;
+      }
+
+      .detail-box-info h2 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+
+<body class="with-background">
+
+<!-- PARTICLES -->
+<div class="particles"></div>
+
+<!-- NAVBAR (SAME AS OTHERS) -->
+<nav class="navbar">
+  <div class="nav-left">
+    <span style="font-size: 20px; font-weight: bold; color: #ffcc80;">Classroom Activity Monitoring</span>
+  </div>
+  <div class="nav-right">
+    <a href="javascript:history.back()" style="display: flex; align-items: center; gap: 8px;">
+      <span>Return</span>
+    </a>
+  </div>
+</nav>
+
+<!-- ABOUT SECTION -->
+<section class="about-wrapper">
+
+  <h1 class="about-title">Meet Our Team</h1>
+  <p class="about-subtitle">
+    We are the developers behind the Classroom Activity Monitoring (CAM) system ,
+    working together to build intelligent and reliable solutions.
+  </p>
+
+  <div class="team-grid">
+
+    <!-- CARD 1 -->
+    <div class="team-card" onclick="openDetail(0)">
+      <img src="{{ url_for('static', filename='img/aayush.jpeg') }}" alt="Aayush Sigdel">
+      <h3>Aayush Sigdel</h3>
+      <span>Frontend Developer</span>
+      <p class="team-location">📍 Pokhara, Nepal</p>
+      <p class="team-email">📧 aayush@example.com</p>
+    </div>
+
+    <!-- CARD 2 -->
+    <div class="team-card" onclick="openDetail(1)">
+      <img src="{{ url_for('static', filename='img/aakash.jpeg') }}" alt="Aakash Thapa">
+      <h3>Aakash Thapa</h3>
+      <span>Backend Developer</span>
+      <p class="team-location">📍 Pokhara, Nepal</p>
+      <p class="team-email">📧 aakash@example.com</p>
+    </div>
+
+    <!-- CARD 3 -->
+    <div class="team-card" onclick="openDetail(2)">
+      <img src="{{ url_for('static', filename='img/saugat.jpeg') }}" alt="Saugat Baral">
+      <h3>Saugat Baral</h3>
+      <span>Project Manager</span>
+      <p class="team-location">📍 Pokhara, Nepal</p>
+      <p class="team-email">📧 saugat@example.com</p>
+    </div>
+
+    <!-- CARD 4 -->
+    <div class="team-card" onclick="openDetail(3)">
+      <img src="{{ url_for('static', filename='img/abiral.jpeg') }}" alt="Abiral Shrestha">
+      <h3>Abiral Shrestha</h3>
+      <span>Investor</span>
+      <p class="team-location">📍 Pokhara, Nepal</p>
+      <p class="team-email">📧 abiral@example.com</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- DETAIL BOX OVERLAY -->
+<div class="detail-box-overlay" id="detailOverlay" onclick="closeDetail()"></div>
+
+<!-- DETAIL BOX -->
+<div class="detail-box" id="detailBox">
+  <span class="close-detail-btn" onclick="closeDetail()">&times;</span>
+  <div class="detail-box-content">
+    <div class="detail-box-image">
+      <img id="detailImage" src="" alt="">
+    </div>
+    <div class="detail-box-info">
+      <h2 id="detailName"></h2>
+      <p class="role" id="detailRole"></p>
+      
+      <div class="detail-item">
+        <div class="detail-label">📧 Email</div>
+        <div class="detail-value" id="detailEmail"></div>
+      </div>
+      
+      <div class="detail-item">
+        <div class="detail-label">📍 Location</div>
+        <div class="detail-value" id="detailLocation"></div>
+      </div>
+      
+      <div class="detail-item">
+        <div class="detail-label">🌐 Web</div>
+        <div class="detail-value"><a id="detailPortfolio" href="#" target="_blank" style="color: #3f51b5; text-decoration: none; font-weight: bold;">Hosted Web</a></div>
+      </div>
+      
+      <div class="detail-item">
+        <div class="detail-label">🐙 GitHub</div>
+        <div class="detail-value"><a id="detailGithub" href="#" target="_blank" style="color: #3f51b5; text-decoration: none; font-weight: bold;">View Profile</a></div>
+      </div>
+      
+      <div class="description" id="detailDescription"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  © 2025 Classroom Activity Monitoring (CAM) System. All Rights Reserved.
+</footer>
+
+<script>
+const teamData = [
+  {
+    name: "Aayush Sigdel",
+    role: "Frontend Developer",
+    email: "aayushsigdel08@gmail.com",
+    location: "Pokhara, Nepal",
+    portfolio: "https://aayushsigdel8.com.np",
+    github: "https://github.com/Aayushsigdel1",
+    image: "{{ url_for('static', filename='img/aayush.jpeg') }}",
+    description: "Passionate frontend developer with expertise in creating beautiful and responsive user interfaces. Specializes in modern web technologies and user experience design. Dedicated to building seamless digital experiences that users love."
+  },
+  {
+    name: "Aakash Thapa",
+    role: "Backend Developer",
+    email: "thpaakash99@gmail.com",
+    location: "Pokhara, Nepal",
+    portfolio: "https://aakash-portfolio.com",
+    github: "https://github.com/aakash",
+    image: "{{ url_for('static', filename='img/aakash.jpeg') }}",
+    description: "Experienced backend developer focused on building scalable and secure server-side applications. Expert in database design and API development. Committed to writing clean, efficient code that powers robust systems."
+  },
+  {
+    name: "Saugat Baral",
+    role: "Bakend Developer",
+    email: "saugatbaral12346@gmail.com",
+    location: "Pokhara, Nepal",
+    portfolio: "https://saugatbaral.info.np",
+    github: "https://github.com/saugat",
+    image: "{{ url_for('static', filename='img/saugat.jpeg') }}",
+    description: "Skilled Backend Developer specializing in developing secure, scalable, and high-performance server-side applications. Proficient in database architecture, API integration, and system optimization. Dedicated to building reliable infrastructures and writing clean, maintainable code that supports efficient and robust digital solutions."
+  },
+  {
+    name: "Abiral Shrestha",
+    role: "Frontend Developer",
+    email: "iamabiral007@gmail.com",
+    location: "Pokhara, Nepal",
+    portfolio: "https://abiralshrestha.info.np",
+    github: "https://github.com/abrl7",
+    image: "{{ url_for('static', filename='img/abiral.jpeg') }}",
+    description: "Creative Frontend Developer skilled in building responsive, user-friendly web interfaces using modern technologies. Passionate about clean design, smooth interactions, and delivering engaging digital experiences that combine functionality with aesthetics."
+  }
+];
+
+function openDetail(index) {
+  const data = teamData[index];
+  document.getElementById("detailImage").src = data.image;
+  document.getElementById("detailName").innerText = data.name;
+  document.getElementById("detailRole").innerText = data.role;
+  document.getElementById("detailEmail").innerText = data.email;
+  document.getElementById("detailLocation").innerText = data.location;
+  document.getElementById("detailPortfolio").href = data.portfolio;
+  document.getElementById("detailGithub").href = data.github;
+  document.getElementById("detailDescription").innerText = data.description;
+  
+  document.getElementById("detailBox").classList.add("active");
+  document.getElementById("detailOverlay").classList.add("active");
+  document.body.style.overflow = "hidden";
+}
+
+function closeDetail() {
+  document.getElementById("detailBox").classList.remove("active");
+  document.getElementById("detailOverlay").classList.remove("active");
+  document.body.style.overflow = "auto";
+}
+
+// Close when pressing Escape
+document.addEventListener("keydown", function(event) {
+  if (event.key === "Escape") {
+    closeDetail();
+  }
+});
+
+function setRole(role) {
+  localStorage.setItem("loginRole", role);
+}
+</script>
+
+</body>
+</html>

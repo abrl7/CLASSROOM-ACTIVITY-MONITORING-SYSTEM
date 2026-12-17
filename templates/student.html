@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard - BDS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/design.js') }}"></script>
+  <style>
+    .welcome-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      min-height: calc(100vh - 200px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .welcome-card {
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(15px);
+      padding: 50px 60px;
+      border-radius: 12px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+      text-align: center;
+      min-height: 400px;
+    }
+
+    .welcome-header {
+      margin-bottom: 30px;
+    }
+
+    .welcome-title {
+      color: #fff;
+      font-size: 48px;
+      font-weight: 600;
+      margin: 0;
+      display: inline;
+    }
+
+    .welcome-name {
+      color: #ffcc80;
+      font-size: 48px;
+      font-weight: 700;
+      margin: 0;
+      display: inline;
+      margin-left: 12px;
+    }
+
+    .welcome-description {
+      color: #ccc;
+      font-size: 16px;
+      line-height: 1.8;
+      margin: 25px auto 0;
+      max-width: 900px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 25px;
+      margin-top: 35px;
+      max-width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .feature-box {
+      background: linear-gradient(135deg, rgba(63, 81, 181, 0.15), rgba(33, 150, 243, 0.15));
+      padding: 25px;
+      border-radius: 10px;
+      border-left: 4px solid #3f51b5;
+      transition: all 0.3s ease;
+    }
+
+    .feature-box:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(63, 81, 181, 0.3);
+    }
+
+    .feature-icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+    }
+
+    .feature-title {
+      color: #ffcc80;
+      font-size: 14px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
+    .feature-description {
+      color: #ccc;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 1024px) {
+      .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body class="navbar-background">
+
+<nav class="navbar">
+  <div class="nav-left">
+    <a href="/student" class="active">Dashboard</a>
+    <a href="/records">Records</a>
+  </div>
+  <div class="nav-right">
+    <a href="/logout" class="user-menu">
+      <div id="userName" style="font-weight: bold;"></div>
+      <span>Logout</span>
+    </a>
+    <a href="/aboutus">About Us</a>
+  </div>
+</nav>
+
+<div class="dashboard-wrapper">
+  <div class="welcome-container">
+    <div class="welcome-card">
+      <div class="welcome-header">
+        <h1 class="welcome-title">Hello!</h1>
+        <h2 class="welcome-name" id="studentName">Student</h2>
+      </div>
+      
+      <p class="welcome-description">
+        Welcome to the Classroom Activity Monitoring System. This platform helps track and analyze classroom behaviors to enhance learning experiences.
+      </p>
+
+      <div class="features-grid">
+        <div class="feature-box">
+          <div class="feature-icon">📊</div>
+          <div class="feature-title">Session Analytics</div>
+          <div class="feature-description">View detailed behavior reports and analytics</div>
+        </div>
+        <div class="feature-box">
+          <div class="feature-icon">🔐</div>
+          <div class="feature-title">Secure Access</div>
+          <div class="feature-description">Access records with classroom codes</div>
+        </div>
+        <div class="feature-box">
+          <div class="feature-icon">📋</div>
+          <div class="feature-title">Attendance Tracking</div>
+          <div class="feature-description">Monitor your attendance and participation</div>
+        </div>
+        <div class="feature-box">
+          <div class="feature-icon">📈</div>
+          <div class="feature-title">Progress Monitoring</div>
+          <div class="feature-description">Track learning progress and engagement</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  © 2025 Classroom Activity Monitoring (CAM) System. All Rights Reserved.
+</footer>
+
+<script>
+// Load user info
+async function loadUserInfo() {
+  try {
+    const response = await fetch("/api/user");
+    const data = await response.json();
+    if (data.user) {
+      document.getElementById("userName").innerText = data.user.full_name;
+      document.getElementById("studentName").innerText = data.user.full_name;
+    }
+  } catch (error) {
+    console.error("Error loading user info:", error);
+  }
+}
+
+loadUserInfo();
+</script>
+
+</body>
+</html>

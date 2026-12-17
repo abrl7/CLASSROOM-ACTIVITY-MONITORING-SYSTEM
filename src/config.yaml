@@ -1,0 +1,105 @@
+dataset:
+  path: "data/edunet_dataset"
+  processed_path: "data/processed"
+  val_split: 0.2
+  test_split: 0.1
+  target_clips_per_class: 300  # Reduced for better quality over quantity
+  classes:
+    - Arguing
+    - Eating_in_classroom
+    - HandRaise
+    - Holding_Mobile_Phone
+    - Reading_Book
+    - Sitting_on_Desk
+    - Writting_on_Textbook
+  class_display_names: ["arguing", "eating", "hand_raising", "using_phone", "reading", "sitting", "writing"]
+  class_indices:
+    Arguing: 0
+    Eating_in_classroom: 1
+    HandRaise: 2
+    Holding_Mobile_Phone: 3
+    Reading_Book: 4
+    Sitting_on_Desk: 5
+    Writting_on_Textbook: 6
+
+# Anti-cheating augmentation strategy
+# Goal: Force model to learn motion, pose, and object interactions
+# NOT: background colors, textures, compression artifacts, or dataset-specific patterns
+# Strategy: Balanced augmentation - strong enough to prevent cheating, weak enough to allow learning
+augmentation:
+  target_size: [112, 112]
+  
+  # QUALITY DEGRADATION - Prevent memorization of fine details
+  # Reduce resolution to force learning of motion and pose, not textures
+  quality_degradation_prob: 0.2  # FIXED: Reduced from 0.5 to 0.2 - preserve eating details
+  quality_levels: [0.6, 0.7, 0.8, 0.9]  # Simulate 60-90% quality (less aggressive)
+  
+  # GAUSSIAN NOISE - Destroy texture memorization
+  gaussian_noise_prob: 0.2  # FIXED: Reduced from 0.5 to 0.2 - preserve eating motion
+  gaussian_noise_std: [0.01, 0.03]  # Lighter noise (1-3% of pixel range) (less aggressive)
+  
+  # BLUR - Prevent fine detail memorization
+  blur_prob: 0.1  # FIXED: Reduced from 0.4 to 0.1 - preserve mouth/food visibility
+  blur_kernel: [3, 5]  # Smaller blur kernels (less aggressive)
+  
+  # JPEG COMPRESSION - Simulate real-world video compression
+  jpeg_compression_prob: 0.3  # FIXED: Reduced from 0.5 to 0.3 - preserve eating signals
+  jpeg_quality: [50, 80]  # Higher quality (50-80, less aggressive)
+  
+  # COLOR JITTERING - Prevent color memorization
+  brightness_range: [0.7, 1.3]  # ±30% brightness (reduced from ±50%, conservative -40%)
+  contrast_range: [0.7, 1.3]    # ±30% contrast (reduced from ±50%, conservative -40%)
+  saturation_range: [0.5, 1.5]  # Moderate color variation (reduced from 0.3-1.7, balanced)
+  hue_shift: 0.2  # Moderate hue shifts (reduced from 0.3, conservative -33%)
+  
+  # SPATIAL AUGMENTATION - Preserve motion/pose learning
+  hflip_prob: 0.5  # 50% horizontal flip (preserves pose)
+  random_rotation_deg: 20  # ±20° rotation (reduced from ±25°, conservative -20%)
+  scale_range: [0.7, 1.3]  # 0.7-1.3 zoom (reduced from 0.5-1.5, conservative -20%)
+  random_crop_scale: [0.6, 0.95]  # Moderate cropping (reduced from 0.5-0.95, balanced)
+  
+  # TEMPORAL AUGMENTATION - Preserve motion learning
+  temporal_crop_prob: 0.0  # Don't remove frames - motion is critical
+  temporal_stride_range: [1, 1]  # Keep all frames
+  
+  # DON'T USE - These hide behavior
+  random_erase_prob: 0.02  # FIXED: Reduced from 0.1 to 0.02 - protect mouth region
+  random_erase_scale: [0.05, 0.15]  # Hide 5-15% of image (reduced from 0.05-0.2, balanced)
+
+model:
+  name: "R2Plus1D_18"
+  pretrained: true  # Use pretrained weights from Kinetics-400
+  num_classes: 7
+  input_shape: [3, 16, 112, 112]
+  batch_size: 32  # Increased from 16 - more stable gradients, less noise
+  sequence_length: 16
+  learning_rate: 0.0001  # Increased from 0.00008 - faster convergence, escape local minima
+  learning_rate_finetune: 0.0001  # Same as initial - gradual unfreezing
+  dropout: 0.5  # Reduced from 0.6 (conservative -17%)
+  use_mixup: false
+  mixup_alpha: 0.2
+
+gpu:
+  num_workers: 0
+  use_amp: true
+
+training:
+  epochs: 100
+  patience: 25  # Increased from 20 to 25 - let model learn slowly
+  label_smoothing: 0.0  # FIXED: Removed label smoothing to preserve eating class signal (was 0.1)
+  weight_decay: 0.05  # Reduced from 0.1 - less L2 regularization
+  gradient_clip: 1.0
+  model_save_path: "models/trained_models/best_behavior_model.pth"
+  checkpoint_dir: "models/trained_models/checkpoints"
+  class_weights_power: 2.0  # FIXED: Increased from 1.0 to 2.0 - amplify minority class weights
+  
+  tta_enabled: false
+  tta_num_augments: 1
+
+# Inference settings for robustness
+inference:
+  confidence_threshold: 0.5
+  smoothing_window: 5  # Light smoothing (not 20)
+  min_motion_threshold: 0.005
+  use_tta: false  # Disable TTA - model should be confident
+  tta_crops: 1

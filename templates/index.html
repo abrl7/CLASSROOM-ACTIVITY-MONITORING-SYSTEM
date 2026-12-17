@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Behaviour Detection System</title>
+  <!-- Use Flask static folder -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/design.js') }}"></script>
+</head>
+
+<body class="with-background">
+<div class="particles"></div>
+
+<nav class="navbar">
+  <div class="nav-left">
+    <span style="font-size: 20px; font-weight: bold; color: #ffcc80;">Classroom Activity Monitoring</span>
+  </div>
+  <div class="nav-right">
+    <a href="/register">Register</a>
+    <a href="/login">Login</a>
+    <a href="/aboutus">About Us</a>
+  </div>
+</nav>
+
+<div class="content">
+  <h1 > Welcome to Classroom Activity Monitoring System</h1>
+  <p>
+    Classroom Activity Monitoring (CAM) System is an intelligent platform designed to
+    analyze and detect behavioral patterns.
+  </p>
+</div>
+
+<footer>
+  © 2025 Classroom Activity Monitoring (CAM) System. All Rights Reserved.
+</footer>
+
+<script>
+function setRole(role) {
+  localStorage.setItem("loginRole", role);
+}
+
+const particles = document.querySelector('.particles');
+setInterval(() => {
+  const s = document.createElement('span');
+  s.style.left = Math.random() * 100 + 'vw';
+  s.style.animationDuration = 10 + Math.random() * 20 + 's';
+  const size = Math.random() * 6 + 4;
+  s.style.width = s.style.height = size + 'px';
+  particles.appendChild(s);
+  setTimeout(() => s.remove(), 30000);
+}, 200);
+</script>
+
+</body>
+</html>

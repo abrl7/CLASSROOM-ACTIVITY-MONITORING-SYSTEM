@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics - BDS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/design.js') }}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .analytics-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .analytics-card {
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(15px);
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+      margin-bottom: 30px;
+    }
+
+    .analytics-card h2 {
+      color: #fff;
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      color: #ffcc80;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+
+    .form-group select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #3f51b5;
+      border-radius: 8px;
+      background: rgba(63, 81, 181, 0.2);
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .form-group select option {
+      background: #1a1a1a;
+      color: #fff;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(63, 81, 181, 0.1);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .data-table thead {
+      background: rgba(63, 81, 181, 0.3);
+    }
+
+    .data-table th {
+      padding: 15px;
+      text-align: left;
+      color: #ffcc80;
+      font-weight: bold;
+      border-bottom: 2px solid #3f51b5;
+    }
+
+    .data-table td {
+      padding: 15px;
+      color: #fff;
+      border-bottom: 1px solid rgba(63, 81, 181, 0.2);
+    }
+
+    .data-table tbody tr:hover {
+      background: rgba(63, 81, 181, 0.2);
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .btn-info {
+      background: #2196f3;
+      color: #fff;
+    }
+
+    .btn-info:hover:not(:disabled) {
+      background: #42a5f5;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+    }
+
+    .empty-state-icon {
+      font-size: 64px;
+      margin-bottom: 15px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .info-item {
+      background: linear-gradient(135deg, rgba(63, 81, 181, 0.15), rgba(33, 150, 243, 0.15));
+      padding: 20px;
+      border-radius: 10px;
+      border-left: 4px solid #3f51b5;
+      transition: all 0.3s ease;
+    }
+
+    .info-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(63, 81, 181, 0.3);
+    }
+
+    .info-item.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .info-item label {
+      display: block;
+      color: #ffcc80;
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .info-item value {
+      display: block;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .info-item.highlight {
+      background: linear-gradient(135deg, rgba(76, 175, 80, 0.2), rgba(139, 195, 74, 0.2));
+      border-left-color: #4caf50;
+    }
+
+    .info-item.warning {
+      background: linear-gradient(135deg, rgba(255, 152, 0, 0.2), rgba(255, 193, 7, 0.2));
+      border-left-color: #ff9800;
+    }
+
+    .info-item.danger {
+      background: linear-gradient(135deg, rgba(244, 67, 54, 0.2), rgba(229, 57, 53, 0.2));
+      border-left-color: #f44336;
+    }
+
+    @media (max-width: 768px) {
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-danger {
+      background: #f44336;
+      color: #fff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #da190b;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 400px;
+      margin-top: 20px;
+    }
+
+    .behavior-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 30px;
+    }
+
+    .behavior-card {
+      background: linear-gradient(135deg, rgba(63, 81, 181, 0.15), rgba(33, 150, 243, 0.15));
+      padding: 15px;
+      border-radius: 10px;
+      border-left: 3px solid #3f51b5;
+      transition: all 0.3s ease;
+      text-align: center;
+    }
+
+    .behavior-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 15px rgba(63, 81, 181, 0.4);
+    }
+
+    .behavior-card.highlight {
+      background: linear-gradient(135deg, rgba(76, 175, 80, 0.2), rgba(139, 195, 74, 0.2));
+      border-left-color: #4caf50;
+    }
+
+    .behavior-card.warning {
+      background: linear-gradient(135deg, rgba(255, 152, 0, 0.2), rgba(255, 193, 7, 0.2));
+      border-left-color: #ff9800;
+    }
+
+    .behavior-card.danger {
+      background: linear-gradient(135deg, rgba(244, 67, 54, 0.2), rgba(229, 57, 53, 0.2));
+      border-left-color: #f44336;
+    }
+
+    .behavior-card.info {
+      background: linear-gradient(135deg, rgba(33, 150, 243, 0.2), rgba(3, 169, 244, 0.2));
+      border-left-color: #2196f3;
+    }
+
+    .behavior-card.purple {
+      background: linear-gradient(135deg, rgba(156, 39, 176, 0.2), rgba(171, 71, 188, 0.2));
+      border-left-color: #9c27b0;
+    }
+
+    .behavior-card.cyan {
+      background: linear-gradient(135deg, rgba(0, 188, 212, 0.2), rgba(0, 172, 193, 0.2));
+      border-left-color: #00bcd4;
+    }
+
+    .behavior-card.teal {
+      background: linear-gradient(135deg, rgba(0, 150, 136, 0.2), rgba(0, 137, 123, 0.2));
+      border-left-color: #009688;
+    }
+
+    .behavior-icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    .behavior-name {
+      color: #ffcc80;
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 8px;
+    }
+
+    .behavior-count {
+      color: #fff;
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .behavior-stats {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .behavior-stat {
+      text-align: center;
+    }
+
+    .behavior-stat-label {
+      color: #999;
+      font-size: 9px;
+      text-transform: uppercase;
+    }
+
+    .behavior-stat-value {
+      color: #fff;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .chart-wrapper {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+
+<body class="navbar-background">
+
+<nav class="navbar">
+  <div class="nav-left">
+    <a href="/admin">Dashboard</a>
+    <a href="/classroom">Classroom</a>
+    <a href="/livefeed">Live Feed</a>
+    <a href="/analytics" class="active">Analytics</a>
+  </div>
+  <div class="nav-right">
+    <a href="/logout" class="user-menu">
+      <div id="userName" style="font-weight: bold;"></div>
+      <span>Logout</span>
+    </a>
+    <a href="/aboutus">About Us</a>
+  </div>
+</nav>
+
+<div class="dashboard-wrapper">
+  <div class="analytics-container">
+    
+    <!-- Classroom Selection -->
+    <div class="analytics-card">
+      <h2>📊 Session Analytics</h2>
+      
+      <div class="form-group">
+        <label>Select Classroom</label>
+        <select id="classroomSelect" onchange="loadClassroomSessions()">
+          <option value="">-- Select Classroom --</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Sessions Table -->
+    <div class="analytics-card" id="sessionsSection" style="display: none;">
+      <h2>Sessions</h2>
+      <div id="sessionsTableWrapper">
+        <div class="empty-state">
+          <div class="empty-state-icon">⏳</div>
+          <p>Loading sessions...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Session Details (Shown when View is clicked) -->
+    <div class="analytics-card" id="sessionDetailsSection" style="display: none;">
+      <h2>Session Information</h2>
+      <div id="sessionDetailsContent"></div>
+    </div>
+
+    <!-- Behavior Analytics -->
+    <div class="analytics-card" id="behaviorAnalyticsSection" style="display: none;">
+      <h2>Behavior Analytics</h2>
+      <div id="behaviorCardsContent"></div>
+      <div class="chart-wrapper" style="margin-top: 30px;">
+        <h3 style="color: #ffcc80; margin-top: 0; margin-bottom: 15px; font-size: 16px;">📊 Detection Distribution</h3>
+        <div class="chart-container">
+          <canvas id="behaviorChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attendance List -->
+    <div class="analytics-card" id="attendanceSection" style="display: none;">
+      <h2>Attendance List</h2>
+      <div id="attendanceContent"></div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  © 2025 Classroom Activity Monitoring (CAM) System. All Rights Reserved.
+</footer>
+
+<script>
+let behaviorChart = null;
+let currentSessionId = null;
+let currentClassroomId = null;
+
+// Load user info
+async function loadUserInfo() {
+  try {
+    const response = await fetch("/api/user");
+    const data = await response.json();
+    if (data.user) {
+      document.getElementById("userName").innerText = data.user.full_name;
+    }
+  } catch (error) {
+    console.error("Error loading user info:", error);
+  }
+}
+
+// Load classrooms
+async function loadClassrooms() {
+  try {
+    const response = await fetch("/api/classrooms");
+    const data = await response.json();
+    
+    const select = document.getElementById("classroomSelect");
+    select.innerHTML = '<option value="">-- Select Classroom --</option>';
+    
+    if (data.success && data.classrooms && data.classrooms.length > 0) {
+      data.classrooms.forEach(classroom => {
+        const option = document.createElement("option");
+        option.value = classroom.id;
+        option.textContent = `${classroom.classroom_name} (${classroom.student_count} students)`;
+        select.appendChild(option);
+      });
+    } else {
+      select.innerHTML = '<option value="">No classrooms available</option>';
+    }
+  } catch (error) {
+    console.error("Error loading classrooms:", error);
+  }
+}
+
+// Load sessions for selected classroom
+async function loadClassroomSessions() {
+  const classroomId = document.getElementById("classroomSelect").value;
+  currentClassroomId = classroomId;
+  
+  // Hide detail sections
+  document.getElementById("sessionDetailsSection").style.display = "none";
+  document.getElementById("behaviorAnalyticsSection").style.display = "none";
+  document.getElementById("attendanceSection").style.display = "none";
+  
+  if (!classroomId) {
+    document.getElementById("sessionsSection").style.display = "none";
+    return;
+  }
+  
+  document.getElementById("sessionsSection").style.display = "block";
+  
+  try {
+    const response = await fetch(`/api/classrooms/${classroomId}/sessions`);
+    const data = await response.json();
+    
+    const wrapper = document.getElementById("sessionsTableWrapper");
+    
+    if (data.success && data.sessions && data.sessions.length > 0) {
+      wrapper.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Session Name</th>
+              <th>Date</th>
+              <th>Start Time</th>
+              <th>End Time</th>
+              <th>Video Source</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.sessions.map((session, index) => `
+              <tr>
+                <td>${index + 1}</td>
+                <td><strong>${session.session_name || 'Unnamed Session'}</strong></td>
+                <td>${session.start_time ? new Date(session.start_time).toLocaleDateString() : 'N/A'}</td>
+                <td>${session.start_time ? new Date(session.start_time).toLocaleTimeString() : 'N/A'}</td>
+                <td>${session.end_time ? new Date(session.end_time).toLocaleTimeString() : 'In Progress'}</td>
+                <td>${session.video_source || 'N/A'}</td>
+                <td>${session.status || 'N/A'}</td>
+                <td>
+                  <div class="action-buttons">
+                    <button class="btn btn-info btn-sm" onclick="viewSession('${session.session_id}')">
+                      👁️ View
+                    </button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteSession('${session.session_id}', '${(session.session_name || 'this session').replace(/'/g, "\\'")}')">
+                      🗑️ Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    } else {
+      wrapper.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">📊</div>
+          <p>No sessions found for this classroom</p>
+          <p style="font-size: 14px; color: #666;">Sessions will appear here after running detection</p>
+        </div>
+      `;
+    }
+  } catch (error) {
+    console.error("Error loading sessions:", error);
+    document.getElementById("sessionsTableWrapper").innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">❌</div>
+        <p>Error loading sessions</p>
+      </div>
+    `;
+  }
+}
+
+// View session details
+async function viewSession(sessionId) {
+  currentSessionId = sessionId;
+  
+  try {
+    // Load session details
+    const detailsResponse = await fetch(`/get_session_details?db_session_id=${sessionId}`);
+    const detailsData = await detailsResponse.json();
+    
+    // Load behavior analytics
+    const analyticsResponse = await fetch(`/get_analytics?db_session_id=${sessionId}`);
+    const analyticsData = await analyticsResponse.json();
+    
+    // Load attendance
+    const attendanceResponse = await fetch(`/api/sessions/${sessionId}/attendance`);
+    const attendanceData = await attendanceResponse.json();
+    
+    // Display session details
+    if (detailsData.status === 'success' && detailsData.session_details) {
+      displaySessionDetails(detailsData.session_details);
+    }
+    
+    // Display behavior analytics
+    if (analyticsData.status === 'success' && analyticsData.analytics) {
+      displayBehaviorAnalytics(analyticsData.analytics);
+    }
+    
+    // Display attendance
+    if (attendanceData.success) {
+      if (attendanceData.attendance === null) {
+        // Attendance was not marked
+        displayAttendance(null);
+      } else if (attendanceData.attendance) {
+        displayAttendance(attendanceData.attendance);
+      }
+    }
+    
+    // Show sections and scroll to details
+    document.getElementById("sessionDetailsSection").style.display = "block";
+    document.getElementById("behaviorAnalyticsSection").style.display = "block";
+    document.getElementById("attendanceSection").style.display = "block";
+    
+    // Scroll to session details
+    document.getElementById("sessionDetailsSection").scrollIntoView({ behavior: 'smooth' });
+    
+  } catch (error) {
+    console.error("Error loading session:", error);
+    alert("Error loading session details: " + error.message);
+  }
+}
+
+// Display session details
+function displaySessionDetails(details) {
+  const content = document.getElementById("sessionDetailsContent");
+  
+  const startTime = details.start_time ? new Date(details.start_time).toLocaleString() : 'N/A';
+  const endTime = details.end_time ? new Date(details.end_time).toLocaleString() : 'In Progress';
+  const duration = details.start_time && details.end_time ? 
+    calculateDuration(details.start_time, details.end_time) : 'N/A';
+  
+  // Format video source
+  let videoSource = details.video_source || 'N/A';
+  let videoSourceIcon = '📹';
+  if (videoSource === 'webcam') {
+    videoSource = 'Webcam';
+    videoSourceIcon = '💻';
+  } else if (videoSource === 'camera') {
+    videoSource = 'External Camera';
+    videoSourceIcon = '📷';
+  } else if (videoSource === 'test_sample') {
+    videoSource = 'Pre-recorded Video';
+    videoSourceIcon = '🎬';
+  }
+  
+  // Status styling
+  let statusClass = '';
+  let statusIcon = '';
+  if (details.status === 'completed') {
+    statusClass = 'highlight';
+    statusIcon = '✓';
+  } else if (details.status === 'active') {
+    statusClass = 'warning';
+    statusIcon = '⏳';
+  } else {
+    statusClass = 'danger';
+    statusIcon = '✗';
+  }
+  
+  content.innerHTML = `
+    <div class="info-grid">
+      <div class="info-item full-width" style="background: linear-gradient(135deg, rgba(63, 81, 181, 0.3), rgba(33, 150, 243, 0.3)); border-left-color: #2196f3;">
+        <label>📚 Session Information</label>
+        <value style="font-size: 18px;">${details.classroom_name || 'Unknown Classroom'} - ${details.session_name || 'Unnamed Session'}</value>
+      </div>
+      
+      <div class="info-item">
+        <label>${videoSourceIcon} Video Source</label>
+        <value>${videoSource}</value>
+      </div>
+      
+      <div class="info-item">
+        <label>⚡ Average FPS</label>
+        <value>${details.average_fps ? details.average_fps.toFixed(1) : 'N/A'}</value>
+      </div>
+      
+      <div class="info-item">
+        <label>🕐 Start Time</label>
+        <value>${startTime}</value>
+      </div>
+      
+      <div class="info-item">
+        <label>🕑 End Time</label>
+        <value>${endTime}</value>
+      </div>
+      
+      <div class="info-item">
+        <label>⏱️ Duration</label>
+        <value>${duration}</value>
+      </div>
+      
+      <div class="info-item">
+        <label>🎞️ Total Frames</label>
+        <value>${details.total_frames || 'N/A'}</value>
+      </div>
+      
+      <div class="info-item full-width ${statusClass}">
+        <label>📊 Status</label>
+        <value style="font-size: 18px;">${statusIcon} ${details.status ? details.status.charAt(0).toUpperCase() + details.status.slice(1) : 'N/A'}</value>
+      </div>
+    </div>
+  `;
+}
+
+// Calculate duration
+function calculateDuration(start, end) {
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+  const diff = endDate - startDate;
+  
+  const hours = Math.floor(diff / 3600000);
+  const minutes = Math.floor((diff % 3600000) / 60000);
+  const seconds = Math.floor((diff % 60000) / 1000);
+  
+  if (hours > 0) {
+    return `${hours}h ${minutes}m ${seconds}s`;
+  } else if (minutes > 0) {
+    return `${minutes}m ${seconds}s`;
+  } else {
+    return `${seconds}s`;
+  }
+}
+
+// Display behavior analytics
+function displayBehaviorAnalytics(analytics) {
+  const behaviors = [];
+  const counts = [];
+  const confidences = [];
+  
+  for (const [behavior, data] of Object.entries(analytics)) {
+    if (data.count > 0) {
+      behaviors.push(behavior);
+      counts.push(data.count);
+      confidences.push((data.avg_confidence * 100).toFixed(1));
+    }
+  }
+  
+  if (behaviors.length === 0) {
+    document.getElementById("behaviorAnalyticsSection").innerHTML = `
+      <h2>Behavior Analytics</h2>
+      <div class="empty-state">
+        <div class="empty-state-icon">📊</div>
+        <p>No behavior data available for this session</p>
+      </div>
+    `;
+    return;
+  }
+  
+  // Behavior icons and colors
+  const behaviorConfig = {
+    'hand_raising': { icon: '🙋', class: 'highlight', color: '#4caf50' },
+    'writing': { icon: '✍️', class: 'info', color: '#2196f3' },
+    'reading': { icon: '📖', class: 'cyan', color: '#00bcd4' },
+    'sitting': { icon: '🪑', class: 'teal', color: '#009688' },
+    'using_phone': { icon: '📱', class: 'danger', color: '#f44336' },
+    'eating': { icon: '🍔', class: 'warning', color: '#ff9800' },
+    'arguing': { icon: '💢', class: 'purple', color: '#9c27b0' }
+  };
+  
+  // Calculate total for percentages
+  const totalCount = counts.reduce((sum, count) => sum + count, 0);
+  
+  // Create behavior cards
+  let cardsHtml = '<div class="behavior-cards-grid">';
+  behaviors.forEach((behavior, index) => {
+    const config = behaviorConfig[behavior] || { icon: '📊', class: '', color: '#3f51b5' };
+    const percentage = ((counts[index] / totalCount) * 100).toFixed(1);
+    
+    cardsHtml += `
+      <div class="behavior-card ${config.class}">
+        <div class="behavior-icon">${config.icon}</div>
+        <div class="behavior-name">${behavior.replace(/_/g, ' ')}</div>
+        <div class="behavior-count">${counts[index]}</div>
+        <div class="behavior-stats">
+          <div class="behavior-stat">
+            <div class="behavior-stat-label">Percentage</div>
+            <div class="behavior-stat-value">${percentage}%</div>
+          </div>
+          <div class="behavior-stat">
+            <div class="behavior-stat-label">Confidence</div>
+            <div class="behavior-stat-value">${confidences[index]}%</div>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  cardsHtml += '</div>';
+  
+  // Display cards
+  document.getElementById("behaviorCardsContent").innerHTML = cardsHtml;
+  
+  // Update chart with custom colors
+  const chartColors = behaviors.map(b => behaviorConfig[b]?.color || '#3f51b5');
+  
+  // Destroy existing chart if it exists
+  if (behaviorChart) {
+    behaviorChart.destroy();
+  }
+  
+  // Create new chart
+  const ctx = document.getElementById("behaviorChart").getContext("2d");
+  behaviorChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: behaviors.map(b => b.replace(/_/g, ' ').toUpperCase()),
+      datasets: [{
+        label: "Detection Count",
+        data: counts,
+        backgroundColor: chartColors,
+        borderColor: chartColors.map(c => c),
+        borderWidth: 2,
+        borderRadius: 10,
+        barThickness: 50
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        },
+        tooltip: {
+          backgroundColor: 'rgba(0, 0, 0, 0.9)',
+          padding: 15,
+          titleFont: { size: 15, weight: 'bold' },
+          bodyFont: { size: 14 },
+          borderColor: 'rgba(255, 255, 255, 0.2)',
+          borderWidth: 1,
+          callbacks: {
+            title: function(context) {
+              return context[0].label;
+            },
+            label: function(context) {
+              const percentage = ((context.parsed.y / totalCount) * 100).toFixed(1);
+              return [
+                `Count: ${context.parsed.y}`,
+                `Percentage: ${percentage}%`,
+                `Confidence: ${confidences[context.dataIndex]}%`
+              ];
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            color: "#fff",
+            font: { size: 13, weight: 'bold' },
+            stepSize: 1
+          },
+          grid: {
+            color: "rgba(255,255,255,0.1)",
+            lineWidth: 1
+          },
+          title: {
+            display: true,
+            text: 'Number of Detections',
+            color: '#ffcc80',
+            font: { size: 14, weight: 'bold' }
+          }
+        },
+        x: {
+          ticks: {
+            color: "#fff",
+            font: { size: 12, weight: 'bold' }
+          },
+          grid: {
+            display: false
+          },
+          title: {
+            display: true,
+            text: 'Behaviors',
+            color: '#ffcc80',
+            font: { size: 14, weight: 'bold' }
+          }
+        }
+      }
+    }
+  });
+}
+
+// Display attendance
+function displayAttendance(attendance) {
+  const content = document.getElementById("attendanceContent");
+  
+  if (!attendance || attendance.length === 0) {
+    content.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">📋</div>
+        <p>Attendance was not marked for this session</p>
+        <p style="font-size: 14px; color: #999; margin-top: 10px;">The admin did not press the attendance button during this session.</p>
+      </div>
+    `;
+    return;
+  }
+  
+  const presentCount = attendance.filter(a => a.is_present).length;
+  const absentCount = attendance.length - presentCount;
+  const attendanceRate = ((presentCount / attendance.length) * 100).toFixed(1);
+  
+  let html = `
+    <div class="info-grid" style="margin-bottom: 30px;">
+      <div class="info-item">
+        <label>👥 Total Students</label>
+        <value>${attendance.length}</value>
+      </div>
+      <div class="info-item highlight">
+        <label>✓ Present</label>
+        <value style="color: #4caf50; font-size: 20px;">${presentCount}</value>
+      </div>
+      <div class="info-item danger">
+        <label>✗ Absent</label>
+        <value style="color: #f44336; font-size: 20px;">${absentCount}</value>
+      </div>
+      <div class="info-item warning">
+        <label>📊 Attendance Rate</label>
+        <value style="color: #ff9800; font-size: 20px;">${attendanceRate}%</value>
+      </div>
+    </div>
+    
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student Name</th>
+          <th>Roll Number</th>
+          <th>Status</th>
+          <th>Confidence</th>
+          <th>Marked At</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+  
+  attendance.forEach((record, index) => {
+    const status = record.is_present ? 
+      '<span style="color: #4caf50; font-weight: bold;">✓ Present</span>' : 
+      '<span style="color: #f44336; font-weight: bold;">✗ Absent</span>';
+    const confidence = record.confidence ? `${(record.confidence * 100).toFixed(1)}%` : 'N/A';
+    const markedAt = record.marked_at ? new Date(record.marked_at).toLocaleString() : 'N/A';
+    
+    html += `
+      <tr>
+        <td>${index + 1}</td>
+        <td><strong>${record.student_name}</strong></td>
+        <td>${record.roll_number}</td>
+        <td>${status}</td>
+        <td>${confidence}</td>
+        <td>${markedAt}</td>
+      </tr>
+    `;
+  });
+  
+  html += '</tbody></table>';
+  content.innerHTML = html;
+}
+
+// Delete session
+async function deleteSession(sessionId, sessionName) {
+  if (!confirm(`Are you sure you want to delete "${sessionName}"?\n\nThis will permanently remove:\n• Session data\n• Behavior analytics\n• Attendance records\n\nThis action cannot be undone!`)) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`/api/delete_session/${sessionId}`, {
+      method: 'DELETE'
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      alert("✓ Session deleted successfully");
+      
+      // Hide detail sections if this was the viewed session
+      if (currentSessionId === sessionId) {
+        document.getElementById("sessionDetailsSection").style.display = "none";
+        document.getElementById("behaviorAnalyticsSection").style.display = "none";
+        document.getElementById("attendanceSection").style.display = "none";
+        currentSessionId = null;
+      }
+      
+      // Reload sessions list
+      await loadClassroomSessions();
+    } else {
+      alert("✗ Error deleting session: " + data.message);
+    }
+  } catch (error) {
+    alert("✗ Error deleting session: " + error.message);
+  }
+}
+
+// Initialize
+loadUserInfo();
+loadClassrooms();
+</script>
+
+</body>
+</html>

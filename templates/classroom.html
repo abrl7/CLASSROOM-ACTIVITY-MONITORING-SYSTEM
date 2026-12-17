@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classroom Management - BDS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/design.js') }}"></script>
+  <style>
+    .classroom-container {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .classroom-card {
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(15px);
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+      margin-bottom: 30px;
+    }
+
+    .classroom-card h2 {
+      color: #fff;
+      margin-top: 0;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      color: #fff;
+      margin: 0;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      color: #ffcc80;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #3f51b5;
+      border-radius: 8px;
+      background: rgba(63, 81, 181, 0.2);
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .form-group input::placeholder {
+      color: #999;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .btn-primary {
+      background: #3f51b5;
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #5c6bc0;
+      transform: translateY(-2px);
+    }
+
+    .btn-success {
+      background: #4caf50;
+      color: #fff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #66bb6a;
+    }
+
+    .btn-danger {
+      background: #f44336;
+      color: #fff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #da190b;
+    }
+
+    .btn-info {
+      background: #2196f3;
+      color: #fff;
+    }
+
+    .btn-info:hover:not(:disabled) {
+      background: #42a5f5;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Table Styles */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(63, 81, 181, 0.1);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .data-table thead {
+      background: rgba(63, 81, 181, 0.3);
+    }
+
+    .data-table th {
+      padding: 15px;
+      text-align: left;
+      color: #ffcc80;
+      font-weight: bold;
+      border-bottom: 2px solid #3f51b5;
+    }
+
+    .data-table td {
+      padding: 15px;
+      color: #fff;
+      border-bottom: 1px solid rgba(63, 81, 181, 0.2);
+    }
+
+    .data-table tbody tr:hover {
+      background: rgba(63, 81, 181, 0.2);
+      cursor: pointer;
+    }
+
+    .student-photo {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #3f51b5;
+    }
+
+    .student-photo-large {
+      width: 200px;
+      height: 200px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 3px solid #3f51b5;
+      margin: 20px auto;
+      display: block;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+    }
+
+    .empty-state-icon {
+      font-size: 64px;
+      margin-bottom: 15px;
+    }
+
+    /* Modal Styles */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.85);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: rgba(0, 0, 0, 0.95);
+      backdrop-filter: blur(15px);
+      padding: 30px;
+      border-radius: 12px;
+      max-width: 600px;
+      width: 90%;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #3f51b5;
+      padding-bottom: 15px;
+    }
+
+    .modal-header h2 {
+      color: #fff;
+      margin: 0;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 28px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .close-btn:hover {
+      color: #f44336;
+    }
+
+    .modal-body {
+      color: #fff;
+    }
+
+    .preview-container {
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    .preview-image {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 8px;
+      border: 2px solid #3f51b5;
+    }
+
+    .info-row {
+      display: flex;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(63, 81, 181, 0.2);
+    }
+
+    .info-label {
+      font-weight: bold;
+      color: #ffcc80;
+      width: 150px;
+    }
+
+    .info-value {
+      color: #fff;
+      flex: 1;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 25px;
+      justify-content: flex-end;
+    }
+
+    .selected-classroom-banner {
+      background: linear-gradient(135deg, rgba(63, 81, 181, 0.3), rgba(33, 150, 243, 0.3));
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border-left: 4px solid #3f51b5;
+    }
+
+    .selected-classroom-banner h3 {
+      margin: 0 0 5px 0;
+      color: #fff;
+      font-size: 20px;
+    }
+
+    .selected-classroom-banner p {
+      margin: 0;
+      color: #ccc;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+
+<body class="navbar-background">
+
+<nav class="navbar">
+  <div class="nav-left">
+    <a href="/admin">Dashboard</a>
+    <a href="/classroom" class="active">Classroom</a>
+    <a href="/livefeed">Live Feed</a>
+    <a href="/analytics">Analytics</a>
+  </div>
+  <div class="nav-right">
+    <a href="/logout" class="user-menu">
+      <div id="userName" style="font-weight: bold;"></div>
+      <span>Logout</span>
+    </a>
+    <a href="/aboutus">About Us</a>
+  </div>
+</nav>
+
+<div class="dashboard-wrapper">
+  <div class="classroom-container">
+    
+    <!-- UPPER SECTION: Classrooms List -->
+    <div class="classroom-card">
+      <div class="section-header">
+        <h2 class="section-title">📚 Classrooms</h2>
+        <button class="btn btn-success" onclick="openAddClassroomModal()">
+          ➕ Add Classroom
+        </button>
+      </div>
+      
+      <div id="classroomsTableWrapper">
+        <div class="empty-state">
+          <div class="empty-state-icon">⏳</div>
+          <p>Loading classrooms...</p>
+        </div>
+      </div>
+    </div>
+    
+    <!-- LOWER SECTION: Students in Selected Classroom -->
+    <div class="classroom-card" id="studentsSection" style="display: none;">
+      <div class="selected-classroom-banner">
+        <h3 id="selectedClassroomName">Classroom Name</h3>
+        <p id="selectedClassroomDescription">Description</p>
+      </div>
+
+      <div class="section-header">
+        <h2 class="section-title">👥 Students (<span id="studentCount">0</span>)</h2>
+        <button class="btn btn-success" onclick="openAddStudentModal()">
+          ➕ Add Student
+        </button>
+      </div>
+      
+      <div id="studentsTableWrapper">
+        <div class="empty-state">
+          <div class="empty-state-icon">⏳</div>
+          <p>Loading students...</p>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+</div>
+
+
+<!-- Add Classroom Modal -->
+<div id="addClassroomModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Add New Classroom</h2>
+      <button class="close-btn" onclick="closeAddClassroomModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="addClassroomForm" onsubmit="addClassroom(event)">
+        <div class="form-group">
+          <label>Classroom Name *</label>
+          <input type="text" id="newClassroomName" placeholder="e.g., Computer Science 8th Grade" required>
+        </div>
+        
+        <div class="form-group">
+          <label>Description (Optional)</label>
+          <textarea id="newClassroomDescription" rows="3" placeholder="Enter classroom description"></textarea>
+        </div>
+        
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger" onclick="closeAddClassroomModal()">Cancel</button>
+          <button type="submit" class="btn btn-success" id="addClassroomBtn">Add Classroom</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Add Student Modal -->
+<div id="addStudentModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Add Student to Classroom</h2>
+      <button class="close-btn" onclick="closeAddStudentModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="addStudentForm" onsubmit="addStudent(event)">
+        <div class="form-group">
+          <label>Student Name *</label>
+          <input type="text" id="studentName" placeholder="Enter full name" required>
+        </div>
+        
+        <div class="form-group">
+          <label>Roll Number *</label>
+          <input type="text" id="studentRoll" placeholder="Enter roll number" required>
+        </div>
+        
+        <div class="form-group">
+          <label>Upload Face Photo *</label>
+          <input type="file" id="studentPhoto" accept="image/*" required onchange="previewImage(event)">
+          <p style="color: #999; font-size: 12px; margin-top: 5px;">
+            ⚠️ Upload a clear photo with only one face visible for accurate face recognition
+          </p>
+        </div>
+        
+        <div class="preview-container" id="imagePreview" style="display: none;">
+          <img id="previewImg" class="preview-image" alt="Preview">
+        </div>
+        
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger" onclick="closeAddStudentModal()">Cancel</button>
+          <button type="submit" class="btn btn-success" id="addStudentBtn">Add Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- View Student Modal -->
+<div id="viewStudentModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Student Details</h2>
+      <button class="close-btn" onclick="closeViewStudentModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <img id="viewStudentPhoto" class="student-photo-large" alt="Student Photo">
+      </div>
+      
+      <div class="info-row">
+        <div class="info-label">Student Name:</div>
+        <div class="info-value" id="viewStudentName">-</div>
+      </div>
+      
+      <div class="info-row">
+        <div class="info-label">Roll Number:</div>
+        <div class="info-value" id="viewStudentRoll">-</div>
+      </div>
+      
+      <div class="info-row">
+        <div class="info-label">Added On:</div>
+        <div class="info-value" id="viewStudentAddedAt">-</div>
+      </div>
+      
+      <div class="info-row">
+        <div class="info-label">Face Recognition:</div>
+        <div class="info-value" style="color: #4caf50;">✓ Enrolled</div>
+      </div>
+      
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" onclick="closeViewStudentModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Share Code Modal -->
+<div id="shareCodeModal" class="modal">
+  <div class="modal-content" style="max-width: 500px;">
+    <div class="modal-header">
+      <h2>🔗 Classroom Share Code</h2>
+      <button class="close-btn" onclick="closeShareCodeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="text-align: center;">
+        <p style="color: #ffcc80; margin-bottom: 10px; font-size: 14px;">
+          <strong id="shareClassroomName"></strong>
+        </p>
+        <p style="color: #999; font-size: 13px; margin-bottom: 20px;">
+          Students can use this code to access classroom records
+        </p>
+        
+        <div style="background: rgba(63, 81, 181, 0.2); padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 2px solid #3f51b5;">
+          <div style="color: #999; font-size: 12px; text-transform: uppercase; margin-bottom: 8px;">Share Code</div>
+          <div id="shareCodeDisplay" style="color: #fff; font-size: 32px; font-weight: bold; letter-spacing: 4px; font-family: monospace;">
+            --------
+          </div>
+        </div>
+        
+        <button type="button" class="btn btn-success" id="copyShareCodeBtn" onclick="copyShareCode()" style="width: 100%; margin-bottom: 10px;">
+          📋 Copy Code to Clipboard
+        </button>
+        
+        <p style="color: #666; font-size: 12px; margin-top: 15px;">
+          💡 Share this code with your students so they can view session analytics
+        </p>
+      </div>
+    </div>
+    <div class="modal-actions" style="justify-content: center;">
+      <button type="button" class="btn btn-primary" onclick="closeShareCodeModal()">Done</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  © 2025 Classroom Activity Monitoring (CAM) System. All Rights Reserved.
+</footer>
+
+<script>
+let currentClassroomId = null;
+let currentShareCode = null;
+let currentClassroomData = null;
+
+// Load user info
+async function loadUserInfo() {
+  try {
+    const response = await fetch("/api/user");
+    const data = await response.json();
+    if (data.user) {
+      document.getElementById("userName").innerText = data.user.full_name;
+    }
+  } catch (error) {
+    console.error("Error loading user info:", error);
+  }
+}
+
+// Load classrooms table
+async function loadClassroomsTable() {
+  try {
+    const response = await fetch("/api/classrooms");
+    const data = await response.json();
+    
+    const wrapper = document.getElementById("classroomsTableWrapper");
+    
+    if (data.success && data.classrooms && data.classrooms.length > 0) {
+      wrapper.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Classroom Name</th>
+              <th>Description</th>
+              <th>Students</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.classrooms.map((classroom, index) => `
+              <tr>
+                <td>${index + 1}</td>
+                <td><strong>${classroom.classroom_name}</strong></td>
+                <td>${classroom.description || '<em style="color: #999;">No description</em>'}</td>
+                <td>${classroom.student_count}</td>
+                <td>${new Date(classroom.created_at).toLocaleDateString()}</td>
+                <td>
+                  <div class="action-buttons">
+                    <button class="btn btn-info btn-sm" onclick="viewClassroom(${classroom.id}, '${classroom.classroom_name.replace(/'/g, "\\'")}', '${(classroom.description || '').replace(/'/g, "\\'")}')">
+                      👁️ View
+                    </button>
+                    <button class="btn btn-sm" style="background: #9c27b0; color: #fff;" onclick="shareClassroom(${classroom.id}, '${classroom.classroom_name.replace(/'/g, "\\'")}')">
+                      🔗 Share
+                    </button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteClassroom(${classroom.id}, '${classroom.classroom_name.replace(/'/g, "\\'")}')">
+                      🗑️ Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    } else {
+      wrapper.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">🏫</div>
+          <p>No classrooms created yet</p>
+          <p style="font-size: 14px; color: #666;">Click "Add Classroom" to create your first classroom</p>
+        </div>
+      `;
+    }
+  } catch (error) {
+    console.error("Error loading classrooms:", error);
+    document.getElementById("classroomsTableWrapper").innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">❌</div>
+        <p>Error loading classrooms</p>
+      </div>
+    `;
+  }
+}
+
+// View classroom - loads students
+async function viewClassroom(classroomId, classroomName, classroomDescription) {
+  currentClassroomId = classroomId;
+  currentClassroomData = {
+    id: classroomId,
+    classroom_name: classroomName,
+    description: classroomDescription
+  };
+  
+  // Update banner
+  document.getElementById("selectedClassroomName").innerText = classroomName;
+  document.getElementById("selectedClassroomDescription").innerText = classroomDescription || 'No description';
+  
+  // Show students section
+  document.getElementById("studentsSection").style.display = "block";
+  
+  // Scroll to students section
+  document.getElementById("studentsSection").scrollIntoView({ behavior: 'smooth' });
+  
+  // Load students
+  await loadStudentsTable(classroomId);
+}
+
+// Load students table
+async function loadStudentsTable(classroomId) {
+  try {
+    const response = await fetch(`/api/classrooms/${classroomId}/students`);
+    const data = await response.json();
+    
+    const wrapper = document.getElementById("studentsTableWrapper");
+    const studentCount = document.getElementById("studentCount");
+    
+    if (data.success && data.students && data.students.length > 0) {
+      studentCount.innerText = data.students.length;
+      
+      wrapper.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Photo</th>
+              <th>Student Name</th>
+              <th>Roll Number</th>
+              <th>Added On</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.students.map((student, index) => `
+              <tr>
+                <td>${index + 1}</td>
+                <td>
+                  ${student.photo_path ? 
+                    `<img src="${student.photo_path}" class="student-photo" alt="${student.student_name}">` : 
+                    '<div class="student-photo" style="background: #3f51b5; display: flex; align-items: center; justify-content: center; font-size: 20px;">👤</div>'
+                  }
+                </td>
+                <td><strong>${student.student_name}</strong></td>
+                <td>${student.roll_number}</td>
+                <td>${new Date(student.added_at).toLocaleDateString()}</td>
+                <td>
+                  <div class="action-buttons">
+                    <button class="btn btn-info btn-sm" onclick='viewStudent(${JSON.stringify(student).replace(/'/g, "&#39;")})'>
+                      👁️ View
+                    </button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteStudent(${student.id}, '${student.student_name.replace(/'/g, "\\'")}')">
+                      🗑️ Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    } else {
+      studentCount.innerText = '0';
+      wrapper.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">👥</div>
+          <p>No students in this classroom yet</p>
+          <p style="font-size: 14px; color: #666;">Click "Add Student" to add students</p>
+        </div>
+      `;
+    }
+  } catch (error) {
+    console.error("Error loading students:", error);
+  }
+}
+
+// Open add classroom modal
+function openAddClassroomModal() {
+  document.getElementById("addClassroomForm").reset();
+  document.getElementById("addClassroomModal").classList.add("active");
+}
+
+// Close add classroom modal
+function closeAddClassroomModal() {
+  document.getElementById("addClassroomModal").classList.remove("active");
+}
+
+// Add classroom
+async function addClassroom(event) {
+  event.preventDefault();
+  
+  const classroomName = document.getElementById("newClassroomName").value.trim();
+  const description = document.getElementById("newClassroomDescription").value.trim();
+  
+  const addBtn = document.getElementById("addClassroomBtn");
+  addBtn.disabled = true;
+  addBtn.innerText = "Adding...";
+  
+  try {
+    const response = await fetch("/api/classrooms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        classroom_name: classroomName,
+        description: description
+      })
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      alert("✓ " + data.message);
+      closeAddClassroomModal();
+      await loadClassroomsTable();
+    } else {
+      alert("✗ " + data.message);
+    }
+  } catch (error) {
+    alert("✗ Error adding classroom: " + error.message);
+  } finally {
+    addBtn.disabled = false;
+    addBtn.innerText = "Add Classroom";
+  }
+}
+
+// Share classroom
+async function shareClassroom(classroomId, classroomName) {
+  try {
+    const response = await fetch(`/api/classrooms/${classroomId}/share`, {
+      method: "POST"
+    });
+    
+    const data = await response.json();
+    
+    if (data.success && data.share_code) {
+      // Store the share code
+      currentShareCode = data.share_code;
+      
+      // Update modal content
+      document.getElementById("shareClassroomName").innerText = classroomName;
+      document.getElementById("shareCodeDisplay").innerText = data.share_code;
+      
+      // Show modal
+      document.getElementById("shareCodeModal").style.display = "flex";
+    } else {
+      alert("✗ Failed to generate share code");
+    }
+  } catch (error) {
+    alert("✗ Error generating share code: " + error.message);
+  }
+}
+
+// Close share code modal
+function closeShareCodeModal() {
+  document.getElementById("shareCodeModal").style.display = "none";
+  currentShareCode = null;
+}
+
+// Copy share code to clipboard
+function copyShareCode() {
+  if (currentShareCode) {
+    navigator.clipboard.writeText(currentShareCode).then(() => {
+      // Change button text temporarily
+      const btn = document.getElementById("copyShareCodeBtn");
+      const originalText = btn.innerHTML;
+      btn.innerHTML = "✓ Copied!";
+      btn.style.background = "#4caf50";
+      
+      setTimeout(() => {
+        btn.innerHTML = originalText;
+        btn.style.background = "";
+      }, 2000);
+    }).catch((err) => {
+      // Fallback for older browsers
+      const textArea = document.createElement("textarea");
+      textArea.value = currentShareCode;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-999999px";
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        const btn = document.getElementById("copyShareCodeBtn");
+        const originalText = btn.innerHTML;
+        btn.innerHTML = "✓ Copied!";
+        btn.style.background = "#4caf50";
+        setTimeout(() => {
+          btn.innerHTML = originalText;
+          btn.style.background = "";
+        }, 2000);
+      } catch (e) {
+        alert("Code: " + currentShareCode + "\n\nPlease copy manually.");
+      }
+      document.body.removeChild(textArea);
+    });
+  }
+}
+
+// Delete classroom
+async function deleteClassroom(classroomId, classroomName) {
+  if (!confirm(`Are you sure you want to delete "${classroomName}"?\n\nThis will remove all students from the classroom. The student records and facial features will remain in the system.`)) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`/api/classrooms/${classroomId}`, {
+      method: "DELETE"
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      alert("✓ " + data.message);
+      
+      // Hide students section if this was the viewed classroom
+      if (currentClassroomId === classroomId) {
+        document.getElementById("studentsSection").style.display = "none";
+        currentClassroomId = null;
+        currentClassroomData = null;
+      }
+      
+      await loadClassroomsTable();
+    } else {
+      alert("✗ " + data.message);
+    }
+  } catch (error) {
+    alert("✗ Error deleting classroom: " + error.message);
+  }
+}
+
+// Open add student modal
+function openAddStudentModal() {
+  if (!currentClassroomId) {
+    alert("Please select a classroom first by clicking 'View' on a classroom");
+    return;
+  }
+  
+  document.getElementById("addStudentForm").reset();
+  document.getElementById("imagePreview").style.display = "none";
+  document.getElementById("addStudentModal").classList.add("active");
+}
+
+// Close add student modal
+function closeAddStudentModal() {
+  document.getElementById("addStudentModal").classList.remove("active");
+}
+
+// Preview image
+function previewImage(event) {
+  const file = event.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      document.getElementById("previewImg").src = e.target.result;
+      document.getElementById("imagePreview").style.display = "block";
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+// Add student
+async function addStudent(event) {
+  event.preventDefault();
+  
+  const studentName = document.getElementById("studentName").value.trim();
+  const rollNumber = document.getElementById("studentRoll").value.trim();
+  const fileInput = document.getElementById("studentPhoto");
+  
+  if (!fileInput.files[0]) {
+    alert("Please upload a photo");
+    return;
+  }
+  
+  const formData = new FormData();
+  formData.append("classroom_id", currentClassroomId);
+  formData.append("student_name", studentName);
+  formData.append("roll_number", rollNumber);
+  formData.append("face_image", fileInput.files[0]);
+  
+  const addBtn = document.getElementById("addStudentBtn");
+  addBtn.disabled = true;
+  addBtn.innerText = "Processing...";
+  
+  try {
+    const response = await fetch("/api/classroom_students", {
+      method: "POST",
+      body: formData
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      alert("✓ Student added successfully!\n\nFacial features have been extracted and stored for attendance tracking.");
+      closeAddStudentModal();
+      await loadStudentsTable(currentClassroomId);
+      await loadClassroomsTable(); // Refresh to update student count
+    } else {
+      alert("✗ " + data.message);
+    }
+  } catch (error) {
+    alert("✗ Error adding student: " + error.message);
+  } finally {
+    addBtn.disabled = false;
+    addBtn.innerText = "Add Student";
+  }
+}
+
+// View student details
+function viewStudent(student) {
+  document.getElementById("viewStudentName").innerText = student.student_name;
+  document.getElementById("viewStudentRoll").innerText = student.roll_number;
+  document.getElementById("viewStudentAddedAt").innerText = new Date(student.added_at).toLocaleString();
+  
+  const photoElement = document.getElementById("viewStudentPhoto");
+  if (student.photo_path) {
+    photoElement.src = student.photo_path;
+    photoElement.style.display = "block";
+  } else {
+    photoElement.style.display = "none";
+  }
+  
+  document.getElementById("viewStudentModal").classList.add("active");
+}
+
+// Close view student modal
+function closeViewStudentModal() {
+  document.getElementById("viewStudentModal").classList.remove("active");
+}
+
+// Delete student
+async function deleteStudent(studentId, studentName) {
+  if (!confirm(`Are you sure you want to delete "${studentName}" from this classroom?\n\nThis will:\n• Remove the student from the classroom\n• Delete their facial recognition data\n• Remove them from the system permanently\n\nThis action cannot be undone!`)) {
+    return;
+  }
+  
+  try {
+    const response = await fetch(`/api/classroom_students/${currentClassroomId}/${studentId}`, {
+      method: "DELETE"
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      alert("✓ Student deleted successfully.\n\nFacial features have been removed from the system.");
+      await loadStudentsTable(currentClassroomId);
+      await loadClassroomsTable(); // Refresh to update student count
+    } else {
+      alert("✗ " + data.message);
+    }
+  } catch (error) {
+    alert("✗ Error deleting student: " + error.message);
+  }
+}
+
+// Close modals on ESC key
+document.addEventListener("keydown", function(event) {
+  if (event.key === "Escape") {
+    closeAddClassroomModal();
+    closeAddStudentModal();
+    closeViewStudentModal();
+  }
+});
+
+// Initialize
+loadUserInfo();
+loadClassroomsTable();
+</script>
+
+</body>
+</html>

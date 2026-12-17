@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Records - BDS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/design.js') }}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .records-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .records-card {
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(15px);
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+      margin-bottom: 30px;
+    }
+
+    .records-card h2 {
+      color: #fff;
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+
+    .code-input-section {
+      max-width: 500px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .input-group {
+      margin-bottom: 20px;
+    }
+
+    .input-group label {
+      display: block;
+      color: #ffcc80;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #3f51b5;
+      border-radius: 8px;
+      background: rgba(63, 81, 181, 0.2);
+      color: #fff;
+      font-size: 16px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .input-group input:focus {
+      outline: none;
+      border-color: #2196f3;
+      background: rgba(33, 150, 243, 0.2);
+    }
+
+    /* Prevent autofill from changing background color */
+    .input-group input:-webkit-autofill,
+    .input-group input:-webkit-autofill:hover,
+    .input-group input:-webkit-autofill:focus,
+    .input-group input:-webkit-autofill:active {
+      -webkit-box-shadow: 0 0 0 30px rgba(63, 81, 181, 0.2) inset !important;
+      -webkit-text-fill-color: #fff !important;
+      border: 2px solid #3f51b5 !important;
+      transition: background-color 5000s ease-in-out 0s;
+    }
+
+    .btn {
+      padding: 12px 30px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background: #3f51b5;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #2196f3;
+    }
+
+    .btn-clear {
+      background: #c62828;
+      color: #fff;
+    }
+
+    .btn-clear:hover {
+      background: #b71c1c;
+    }
+
+    .error-message {
+      color: #f44336;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    .success-message {
+      color: #4caf50;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    .classroom-info {
+      background: linear-gradient(135deg, rgba(63, 81, 181, 0.2), rgba(33, 150, 243, 0.2));
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .classroom-info h3 {
+      color: #ffcc80;
+      margin: 0 0 10px 0;
+    }
+
+    .classroom-info p {
+      color: #fff;
+      margin: 5px 0;
+    }
+
+    /* Reuse styles from analytics.html */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(63, 81, 181, 0.1);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .data-table thead {
+      background: rgba(63, 81, 181, 0.3);
+    }
+
+    .data-table th {
+      padding: 15px;
+      text-align: left;
+      color: #ffcc80;
+      font-weight: bold;
+      border-bottom: 2px solid #3f51b5;
+    }
+
+    .data-table td {
+      padding: 15px;
+      color: #fff;
+      border-bottom: 1px solid rgba(63, 81, 181, 0.2);
+    }
+
+    .data-table tbody tr:hover {
+      background: rgba(63, 81, 181, 0.2);
+    }
+
+    .btn-info {
+      background: #2196f3;
+      color: #fff;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-info:hover {
+      background: #42a5f5;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+    }
+
+    .empty-state-icon {
+      font-size: 64px;
+      margin-bottom: 15px;
+    }
+
+    /* Copy all analytics styles */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .info-item {
+      background: linear-gradient(135deg, rgba(63, 81, 181, 0.15), rgba(33, 150, 243, 0.15));
+      padding: 20px;
+      border-radius: 10px;
+      border-left: 4px solid #3f51b5;
+      transition: all 0.3s ease;
+    }
+
+    .info-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(63, 81, 181, 0.3);
+    }
+
+    .info-item.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .info-item label {
+      display: block;
+      color: #ffcc80;
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .info-item value {
+      display: block;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .info-item.highlight {
+      background: linear-gradient(135deg, rgba(76, 175, 80, 0.2), rgba(139, 195, 74, 0.2));
+      border-left-color: #4caf50;
+    }
+
+    .info-item.warning {
+      background: linear-gradient(135deg, rgba(255, 152, 0, 0.2), rgba(255, 193, 7, 0.2));
+      border-left-color: #ff9800;
+    }
+
+    .info-item.danger {
+      background: linear-gradient(135deg, rgba(244, 67, 54, 0.2), rgba(229, 57, 53, 0.2));
+      border-left-color: #f44336;
+    }
+
+    .behavior-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 30px;
+    }
+
+    .behavior-card {
+      background: linear-gradient(135deg, rgba(63, 81, 181, 0.15), rgba(33, 150, 243, 0.15));
+      padding: 15px;
+      border-radius: 10px;
+      border-left: 3px solid #3f51b5;
+      transition: all 0.3s ease;
+      text-align: center;
+    }
+
+    .behavior-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 15px rgba(63, 81, 181, 0.4);
+    }
+
+    .behavior-card.highlight {
+      background: linear-gradient(135deg, rgba(76, 175, 80, 0.2), rgba(139, 195, 74, 0.2));
+      border-left-color: #4caf50;
+    }
+
+    .behavior-card.warning {
+      background: linear-gradient(135deg, rgba(255, 152, 0, 0.2), rgba(255, 193, 7, 0.2));
+      border-left-color: #ff9800;
+    }
+
+    .behavior-card.danger {
+      background: linear-gradient(135deg, rgba(244, 67, 54, 0.2), rgba(229, 57, 53, 0.2));
+      border-left-color: #f44336;
+    }
+
+    .behavior-card.info {
+      background: linear-gradient(135deg, rgba(33, 150, 243, 0.2), rgba(3, 169, 244, 0.2));
+      border-left-color: #2196f3;
+    }
+
+    .behavior-card.purple {
+      background: linear-gradient(135deg, rgba(156, 39, 176, 0.2), rgba(171, 71, 188, 0.2));
+      border-left-color: #9c27b0;
+    }
+
+    .behavior-card.cyan {
+      background: linear-gradient(135deg, rgba(0, 188, 212, 0.2), rgba(0, 172, 193, 0.2));
+      border-left-color: #00bcd4;
+    }
+
+    .behavior-card.teal {
+      background: linear-gradient(135deg, rgba(0, 150, 136, 0.2), rgba(0, 137, 123, 0.2));
+      border-left-color: #009688;
+    }
+
+    .behavior-icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    .behavior-name {
+      color: #ffcc80;
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 8px;
+    }
+
+    .behavior-count {
+      color: #fff;
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .behavior-stats {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .behavior-stat {
+      text-align: center;
+    }
+
+    .behavior-stat-label {
+      color: #999;
+      font-size: 9px;
+      text-transform: uppercase;
+    }
+
+    .behavior-stat-value {
+      color: #fff;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .chart-wrapper {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 400px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body class="navbar-background">
+
+<nav class="navbar">
+  <div class="nav-left">
+    <a href="/student">Dashboard</a>
+    <a href="/records" class="active">Records</a>
+  </div>
+  <div class="nav-right">
+    <a href="/logout" class="user-menu">
+      <div id="userName" style="font-weight: bold;"></div>
+      <span>Logout</span>
+    </a>
+    <a href="/aboutus">About Us</a>
+  </div>
+</nav>
+
+<div class="dashboard-wrapper">
+  <div class="records-container">
+    
+    <!-- Classroom Code Input - Always Visible -->
+    <div class="records-card">
+      <h2>📚 Access Classroom Records</h2>
+      <div class="code-input-section">
+        <div class="input-group">
+          <label>Enter Classroom Code</label>
+          <input type="text" id="classroomCode" placeholder="XXXXXXXX" maxlength="8" />
+        </div>
+        <button class="btn btn-primary" id="searchButton" onclick="handleSearchClear()">🔍 Search</button>
+        <div id="codeMessage"></div>
+      </div>
+    </div>
+
+    <!-- Classroom Info (Hidden initially, shown below search) -->
+    <div class="records-card" id="classroomInfoSection" style="display: none;">
+      <h2>Classroom Information</h2>
+      <div class="classroom-info" id="classroomInfo"></div>
+    </div>
+
+    <!-- Sessions Table -->
+    <div class="records-card" id="sessionsSection" style="display: none;">
+      <h2>Sessions</h2>
+      <div id="sessionsTableWrapper"></div>
+    </div>
+
+    <!-- Session Details -->
+    <div class="records-card" id="sessionDetailsSection" style="display: none;">
+      <h2>Session Information</h2>
+      <div id="sessionDetailsContent"></div>
+    </div>
+
+    <!-- Behavior Analytics -->
+    <div class="records-card" id="behaviorAnalyticsSection" style="display: none;">
+      <h2>Behavior Analytics</h2>
+      <div id="behaviorCardsContent"></div>
+      <div class="chart-wrapper" style="margin-top: 30px;">
+        <h3 style="color: #ffcc80; margin-top: 0; margin-bottom: 15px; font-size: 16px;">📊 Detection Distribution</h3>
+        <div class="chart-container">
+          <canvas id="behaviorChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attendance List -->
+    <div class="records-card" id="attendanceSection" style="display: none;">
+      <h2>Attendance List</h2>
+      <div id="attendanceContent"></div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  © 2025 Classroom Activity Monitoring (CAM) System. All Rights Reserved.
+</footer>
+
+<script>
+let behaviorChart = null;
+let currentSessionId = null;
+let currentClassroomId = null;
+let isClassroomFound = false;
+
+// Load user info
+async function loadUserInfo() {
+  try {
+    const response = await fetch("/api/user");
+    const data = await response.json();
+    if (data.user) {
+      document.getElementById("userName").innerText = data.user.full_name;
+    }
+  } catch (error) {
+    console.error("Error loading user info:", error);
+  }
+}
+
+// Handle Search/Clear button toggle
+function handleSearchClear() {
+  if (isClassroomFound) {
+    clearClassroom();
+  } else {
+    findClassroom();
+  }
+}
+
+// Find classroom by code
+async function findClassroom() {
+  const code = document.getElementById("classroomCode").value.trim().toUpperCase();
+  const messageDiv = document.getElementById("codeMessage");
+  const inputField = document.getElementById("classroomCode");
+  
+  if (!code) {
+    messageDiv.innerHTML = '<p class="error-message">Please enter a classroom code</p>';
+    return;
+  }
+  
+  try {
+    const response = await fetch("/api/classrooms/find-by-code", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ share_code: code })
+    });
+    
+    const data = await response.json();
+    
+    if (data.success && data.classroom) {
+      currentClassroomId = data.classroom.id;
+      isClassroomFound = true;
+      
+      // Update button to Clear
+      const searchButton = document.getElementById("searchButton");
+      searchButton.innerHTML = '🗑️ Clear';
+      searchButton.classList.remove('btn-primary');
+      searchButton.classList.add('btn-clear');
+      
+      // Show success message
+      messageDiv.innerHTML = '<p class="success-message">✓ Classroom found successfully!</p>';
+      
+      // Keep input field style consistent
+      inputField.style.background = 'rgba(63, 81, 181, 0.2)';
+      inputField.style.borderColor = '#3f51b5';
+      
+      displayClassroomInfo(data.classroom);
+      await loadClassroomSessions();
+    } else {
+      messageDiv.innerHTML = '<p class="error-message">Classroom not found. Please check the code and try again.</p>';
+      
+      // Keep input field style consistent
+      inputField.style.background = 'rgba(63, 81, 181, 0.2)';
+      inputField.style.borderColor = '#3f51b5';
+    }
+  } catch (error) {
+    messageDiv.innerHTML = '<p class="error-message">Error finding classroom: ' + error.message + '</p>';
+    
+    // Keep input field style consistent
+    inputField.style.background = 'rgba(63, 81, 181, 0.2)';
+    inputField.style.borderColor = '#3f51b5';
+  }
+}
+
+// Clear classroom and reset
+function clearClassroom() {
+  isClassroomFound = false;
+  currentClassroomId = null;
+  currentSessionId = null;
+  
+  // Reset button to Search
+  const searchButton = document.getElementById("searchButton");
+  searchButton.innerHTML = '🔍 Search';
+  searchButton.classList.remove('btn-clear');
+  searchButton.classList.add('btn-primary');
+  
+  // Clear input and message
+  document.getElementById("classroomCode").value = "";
+  document.getElementById("codeMessage").innerHTML = "";
+  
+  // Reset input field style
+  const inputField = document.getElementById("classroomCode");
+  inputField.style.background = 'rgba(63, 81, 181, 0.2)';
+  inputField.style.borderColor = '#3f51b5';
+  
+  // Hide all sections
+  document.getElementById("classroomInfoSection").style.display = "none";
+  document.getElementById("sessionsSection").style.display = "none";
+  document.getElementById("sessionDetailsSection").style.display = "none";
+  document.getElementById("behaviorAnalyticsSection").style.display = "none";
+  document.getElementById("attendanceSection").style.display = "none";
+}
+
+// Display classroom info
+function displayClassroomInfo(classroom) {
+  const infoDiv = document.getElementById("classroomInfo");
+  infoDiv.innerHTML = `
+    <h3>📚 ${classroom.classroom_name}</h3>
+    <p><strong>Description:</strong> ${classroom.description || 'No description'}</p>
+    <p><strong>Students:</strong> ${classroom.student_count}</p>
+  `;
+  
+  document.getElementById("classroomInfoSection").style.display = "block";
+  document.getElementById("sessionsSection").style.display = "block";
+}
+
+// Reset the page to initial state
+function showCodeInput() {
+  clearClassroom();
+}
+
+// Load sessions for classroom
+async function loadClassroomSessions() {
+  if (!currentClassroomId) return;
+  
+  try {
+    const response = await fetch(`/api/classrooms/${currentClassroomId}/sessions`);
+    const data = await response.json();
+    
+    const wrapper = document.getElementById("sessionsTableWrapper");
+    
+    if (data.success && data.sessions && data.sessions.length > 0) {
+      wrapper.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Session Name</th>
+              <th>Date</th>
+              <th>Start Time</th>
+              <th>End Time</th>
+              <th>Video Source</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.sessions.map((session, index) => `
+              <tr>
+                <td>${index + 1}</td>
+                <td><strong>${session.session_name || 'Unnamed Session'}</strong></td>
+                <td>${session.start_time ? new Date(session.start_time).toLocaleDateString() : 'N/A'}</td>
+                <td>${session.start_time ? new Date(session.start_time).toLocaleTimeString() : 'N/A'}</td>
+                <td>${session.end_time ? new Date(session.end_time).toLocaleTimeString() : 'In Progress'}</td>
+                <td>${session.video_source || 'N/A'}</td>
+                <td>${session.status || 'N/A'}</td>
+                <td>
+                  <button class="btn-info" onclick="viewSession('${session.session_id}')">
+                    👁️ View
+                  </button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    } else {
+      wrapper.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">📊</div>
+          <p>No sessions found for this classroom</p>
+        </div>
+      `;
+    }
+  } catch (error) {
+    console.error("Error loading sessions:", error);
+  }
+}
+
+// View session details (copy from analytics.html but without delete functionality)
+async function viewSession(sessionId) {
+  currentSessionId = sessionId;
+  
+  try {
+    console.log('Loading session:', sessionId);
+    
+    const detailsResponse = await fetch(`/get_session_details?db_session_id=${sessionId}`);
+    const detailsData = await detailsResponse.json();
+    console.log('Session details:', detailsData);
+    
+    const analyticsResponse = await fetch(`/get_analytics?db_session_id=${sessionId}`);
+    const analyticsData = await analyticsResponse.json();
+    console.log('Analytics data:', analyticsData);
+    
+    const attendanceResponse = await fetch(`/api/sessions/${sessionId}/attendance`);
+    const attendanceData = await attendanceResponse.json();
+    console.log('Attendance data:', attendanceData);
+    
+    if (detailsData.status === 'success' && detailsData.session_details) {
+      displaySessionDetails(detailsData.session_details);
+    } else {
+      console.error('Failed to load session details');
+    }
+    
+    if (analyticsData.status === 'success' && analyticsData.analytics) {
+      console.log('Displaying behavior analytics with data:', analyticsData.analytics);
+      // Show section first before rendering
+      document.getElementById("behaviorAnalyticsSection").style.display = "block";
+      // Small delay to ensure DOM is ready
+      setTimeout(() => {
+        displayBehaviorAnalytics(analyticsData.analytics);
+      }, 100);
+    } else {
+      console.error('Failed to load analytics:', analyticsData);
+      const section = document.getElementById("behaviorAnalyticsSection");
+      section.innerHTML = `
+        <h2>Behavior Analytics</h2>
+        <div class="empty-state">
+          <div class="empty-state-icon">📊</div>
+          <p>No behavior data available for this session</p>
+        </div>
+      `;
+      section.style.display = "block";
+    }
+    
+    if (attendanceData.success) {
+      if (attendanceData.attendance === null) {
+        // Attendance was not marked
+        displayAttendance(null);
+      } else if (attendanceData.attendance) {
+        displayAttendance(attendanceData.attendance);
+      }
+    } else {
+      console.error('Failed to load attendance');
+    }
+    
+    document.getElementById("sessionDetailsSection").style.display = "block";
+    document.getElementById("attendanceSection").style.display = "block";
+    
+    document.getElementById("sessionDetailsSection").scrollIntoView({ behavior: 'smooth' });
+    
+  } catch (error) {
+    console.error("Error loading session:", error);
+    alert("Error loading session details: " + error.message);
+  }
+}
+
+// Display session details (same as analytics.html)
+function displaySessionDetails(details) {
+  const content = document.getElementById("sessionDetailsContent");
+  
+  const startTime = details.start_time ? new Date(details.start_time).toLocaleString() : 'N/A';
+  const endTime = details.end_time ? new Date(details.end_time).toLocaleString() : 'In Progress';
+  const duration = details.start_time && details.end_time ? 
+    calculateDuration(details.start_time, details.end_time) : 'N/A';
+  
+  let videoSource = details.video_source || 'N/A';
+  let videoSourceIcon = '📹';
+  if (videoSource === 'webcam') {
+    videoSource = 'Webcam';
+    videoSourceIcon = '💻';
+  } else if (videoSource === 'camera') {
+    videoSource = 'External Camera';
+    videoSourceIcon = '📷';
+  } else if (videoSource === 'test_sample') {
+    videoSource = 'Pre-recorded Video';
+    videoSourceIcon = '🎬';
+  }
+  
+  let statusClass = '';
+  let statusIcon = '';
+  if (details.status === 'completed') {
+    statusClass = 'highlight';
+    statusIcon = '✓';
+  } else if (details.status === 'active') {
+    statusClass = 'warning';
+    statusIcon = '⏳';
+  } else {
+    statusClass = 'danger';
+    statusIcon = '✗';
+  }
+  
+  content.innerHTML = `
+    <div class="info-grid">
+      <div class="info-item full-width" style="background: linear-gradient(135deg, rgba(63, 81, 181, 0.3), rgba(33, 150, 243, 0.3)); border-left-color: #2196f3;">
+        <label>📚 Session Information</label>
+        <value style="font-size: 18px;">${details.classroom_name || 'Unknown Classroom'} - ${details.session_name || 'Unnamed Session'}</value>
+      </div>
+      
+      <div class="info-item">
+        <label>${videoSourceIcon} Video Source</label>
+        <value>${videoSource}</value>
+      </div>
+      
+      <div class="info-item">
+        <label>⚡ Average FPS</label>
+        <value>${details.average_fps ? details.average_fps.toFixed(1) : 'N/A'}</value>
+      </div>
+      
+      <div class="info-item">
+        <label>🕐 Start Time</label>
+        <value>${startTime}</value>
+      </div>
+      
+      <div class="info-item">
+        <label>🕑 End Time</label>
+        <value>${endTime}</value>
+      </div>
+      
+      <div class="info-item">
+        <label>⏱️ Duration</label>
+        <value>${duration}</value>
+      </div>
+      
+      <div class="info-item">
+        <label>🎞️ Total Frames</label>
+        <value>${details.total_frames || 'N/A'}</value>
+      </div>
+      
+      <div class="info-item full-width ${statusClass}">
+        <label>📊 Status</label>
+        <value style="font-size: 18px;">${statusIcon} ${details.status ? details.status.charAt(0).toUpperCase() + details.status.slice(1) : 'N/A'}</value>
+      </div>
+    </div>
+  `;
+}
+
+function calculateDuration(start, end) {
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+  const diff = endDate - startDate;
+  
+  const hours = Math.floor(diff / 3600000);
+  const minutes = Math.floor((diff % 3600000) / 60000);
+  const seconds = Math.floor((diff % 60000) / 1000);
+  
+  if (hours > 0) {
+    return `${hours}h ${minutes}m ${seconds}s`;
+  } else if (minutes > 0) {
+    return `${minutes}m ${seconds}s`;
+  } else {
+    return `${seconds}s`;
+  }
+}
+
+// Display behavior analytics (same as analytics.html)
+function displayBehaviorAnalytics(analytics) {
+  console.log('displayBehaviorAnalytics called with:', analytics);
+  
+  const behaviors = [];
+  const counts = [];
+  const confidences = [];
+  
+  for (const [behavior, data] of Object.entries(analytics)) {
+    if (data.count > 0) {
+      behaviors.push(behavior);
+      counts.push(data.count);
+      confidences.push((data.avg_confidence * 100).toFixed(1));
+    }
+  }
+  
+  console.log('Filtered behaviors:', behaviors);
+  console.log('Counts:', counts);
+  console.log('Confidences:', confidences);
+  
+  if (behaviors.length === 0) {
+    console.log('No behaviors with count > 0, showing empty state');
+    const section = document.getElementById("behaviorAnalyticsSection");
+    section.innerHTML = `
+      <h2>Behavior Analytics</h2>
+      <div class="empty-state">
+        <div class="empty-state-icon">📊</div>
+        <p>No behavior data available for this session</p>
+      </div>
+    `;
+    section.style.display = "block";
+    return;
+  }
+  
+  const behaviorConfig = {
+    'hand_raising': { icon: '🙋', class: 'highlight', color: '#4caf50' },
+    'writing': { icon: '✍️', class: 'info', color: '#2196f3' },
+    'reading': { icon: '📖', class: 'cyan', color: '#00bcd4' },
+    'sitting': { icon: '🪑', class: 'teal', color: '#009688' },
+    'using_phone': { icon: '📱', class: 'danger', color: '#f44336' },
+    'eating': { icon: '🍔', class: 'warning', color: '#ff9800' },
+    'arguing': { icon: '💢', class: 'purple', color: '#9c27b0' }
+  };
+  
+  const totalCount = counts.reduce((sum, count) => sum + count, 0);
+  
+  let cardsHtml = '<div class="behavior-cards-grid">';
+  behaviors.forEach((behavior, index) => {
+    const config = behaviorConfig[behavior] || { icon: '📊', class: '', color: '#3f51b5' };
+    const percentage = ((counts[index] / totalCount) * 100).toFixed(1);
+    
+    cardsHtml += `
+      <div class="behavior-card ${config.class}">
+        <div class="behavior-icon">${config.icon}</div>
+        <div class="behavior-name">${behavior.replace(/_/g, ' ')}</div>
+        <div class="behavior-count">${counts[index]}</div>
+        <div class="behavior-stats">
+          <div class="behavior-stat">
+            <div class="behavior-stat-label">Percentage</div>
+            <div class="behavior-stat-value">${percentage}%</div>
+          </div>
+          <div class="behavior-stat">
+            <div class="behavior-stat-label">Confidence</div>
+            <div class="behavior-stat-value">${confidences[index]}%</div>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  cardsHtml += '</div>';
+  
+  console.log('Setting behavior cards HTML');
+  document.getElementById("behaviorCardsContent").innerHTML = cardsHtml;
+  
+  const chartColors = behaviors.map(b => behaviorConfig[b]?.color || '#3f51b5');
+  
+  if (behaviorChart) {
+    console.log('Destroying existing chart');
+    behaviorChart.destroy();
+  }
+  
+  console.log('Creating new chart with behaviors:', behaviors);
+  const ctx = document.getElementById("behaviorChart");
+  if (!ctx) {
+    console.error('Canvas element not found!');
+    return;
+  }
+  
+  const chartContext = ctx.getContext("2d");
+  behaviorChart = new Chart(chartContext, {
+    type: "bar",
+    data: {
+      labels: behaviors.map(b => b.replace(/_/g, ' ').toUpperCase()),
+      datasets: [{
+        label: "Detection Count",
+        data: counts,
+        backgroundColor: chartColors,
+        borderColor: chartColors.map(c => c),
+        borderWidth: 2,
+        borderRadius: 10,
+        barThickness: 50
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        },
+        tooltip: {
+          backgroundColor: 'rgba(0, 0, 0, 0.9)',
+          padding: 15,
+          titleFont: { size: 15, weight: 'bold' },
+          bodyFont: { size: 14 },
+          borderColor: 'rgba(255, 255, 255, 0.2)',
+          borderWidth: 1,
+          callbacks: {
+            title: function(context) {
+              return context[0].label;
+            },
+            label: function(context) {
+              const percentage = ((context.parsed.y / totalCount) * 100).toFixed(1);
+              return [
+                `Count: ${context.parsed.y}`,
+                `Percentage: ${percentage}%`,
+                `Confidence: ${confidences[context.dataIndex]}%`
+              ];
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            color: "#fff",
+            font: { size: 13, weight: 'bold' },
+            stepSize: 1
+          },
+          grid: {
+            color: "rgba(255,255,255,0.1)",
+            lineWidth: 1
+          },
+          title: {
+            display: true,
+            text: 'Number of Detections',
+            color: '#ffcc80',
+            font: { size: 14, weight: 'bold' }
+          }
+        },
+        x: {
+          ticks: {
+            color: "#fff",
+            font: { size: 12, weight: 'bold' }
+          },
+          grid: {
+            display: false
+          },
+          title: {
+            display: true,
+            text: 'Behaviors',
+            color: '#ffcc80',
+            font: { size: 14, weight: 'bold' }
+          }
+        }
+      }
+    }
+  });
+}
+
+// Display attendance (same as analytics.html)
+function displayAttendance(attendance) {
+  const content = document.getElementById("attendanceContent");
+  
+  if (!attendance || attendance.length === 0) {
+    content.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">📋</div>
+        <p>Attendance was not marked for this session</p>
+      </div>
+    `;
+    return;
+  }
+  
+  const presentCount = attendance.filter(a => a.is_present).length;
+  const absentCount = attendance.length - presentCount;
+  const attendanceRate = ((presentCount / attendance.length) * 100).toFixed(1);
+  
+  let html = `
+    <div class="info-grid" style="margin-bottom: 30px;">
+      <div class="info-item">
+        <label>👥 Total Students</label>
+        <value>${attendance.length}</value>
+      </div>
+      <div class="info-item highlight">
+        <label>✓ Present</label>
+        <value style="color: #4caf50; font-size: 20px;">${presentCount}</value>
+      </div>
+      <div class="info-item danger">
+        <label>✗ Absent</label>
+        <value style="color: #f44336; font-size: 20px;">${absentCount}</value>
+      </div>
+      <div class="info-item warning">
+        <label>📊 Attendance Rate</label>
+        <value style="color: #ff9800; font-size: 20px;">${attendanceRate}%</value>
+      </div>
+    </div>
+    
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student Name</th>
+          <th>Roll Number</th>
+          <th>Status</th>
+          <th>Confidence</th>
+          <th>Marked At</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+  
+  attendance.forEach((record, index) => {
+    const status = record.is_present ? 
+      '<span style="color: #4caf50; font-weight: bold;">✓ Present</span>' : 
+      '<span style="color: #f44336; font-weight: bold;">✗ Absent</span>';
+    const confidence = record.confidence ? `${(record.confidence * 100).toFixed(1)}%` : 'N/A';
+    const markedAt = record.marked_at ? new Date(record.marked_at).toLocaleString() : 'N/A';
+    
+    html += `
+      <tr>
+        <td>${index + 1}</td>
+        <td><strong>${record.student_name}</strong></td>
+        <td>${record.roll_number}</td>
+        <td>${status}</td>
+        <td>${confidence}</td>
+        <td>${markedAt}</td>
+      </tr>
+    `;
+  });
+  
+  html += '</tbody></table>';
+  content.innerHTML = html;
+}
+
+// Initialize
+loadUserInfo();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classroom Monitoring System - Diagrams</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .diagram-container {
+            background: white;
+            padding: 30px;
+            margin: 30px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            page-break-inside: avoid;
+        }
+        .diagram-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            border-bottom: 3px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        .diagram-subtitle {
+            font-size: 18px;
+            color: #666;
+            margin: 20px 0 10px 0;
+            font-weight: bold;
+        }
+        .mermaid {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .instructions {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border-left: 4px solid #2196F3;
+        }
+        .instructions h2 {
+            margin-top: 0;
+            color: #1976D2;
+        }
+        .instructions ol {
+            margin: 10px 0;
+        }
+        .instructions li {
+            margin: 8px 0;
+        }
+        @media print {
+            body {
+                background: white;
+            }
+            .instructions {
+                display: none;
+            }
+            .diagram-container {
+                page-break-inside: avoid;
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="instructions">
+        <h2>📸 How to Save Diagrams as Images</h2>
+        <ol>
+            <li><strong>Right-click on any diagram</strong> below</li>
+            <li>Select <strong>"Save image as..."</strong> or <strong>"Copy image"</strong></li>
+            <li>Save with a descriptive name (e.g., "system_architecture.png")</li>
+            <li>Add to your report!</li>
+        </ol>
+        <p><strong>Alternative:</strong> Use Windows Snipping Tool (Win + Shift + S) to capture specific diagrams</p>
+    </div>
+
+    <h1 style="text-align: center; color: #333;">Classroom Activity Monitoring System</h1>
+    <h2 style="text-align: center; color: #666; margin-bottom: 40px;">Complete System Diagrams</h2>
+
+    <!-- System Architecture -->
+    <div class="diagram-container">
+        <div class="diagram-title">1. System Architecture</div>
+        
+        <div class="diagram-subtitle">1.1 High-Level System Architecture</div>
+        <div class="mermaid">
+graph TB
+    subgraph "Client Layer"
+        WB[Web Browser]
+        WC[Webcam/IP Camera]
+    end
+    
+    subgraph "Presentation Layer"
+        FL[Flask Web Server]
+        WS[WebSocket/SocketIO]
+        RT[Real-time Video Stream]
+    end
+    
+    subgraph "Application Layer"
+        AUTH[Authentication Module]
+        SM[Session Manager]
+        CM[Classroom Manager]
+        AM[Analytics Manager]
+    end
+    
+    subgraph "AI/ML Layer"
+        BD[Behavior Detector<br/>3D CNN]
+        YT[YOLO Tracker<br/>Person Detection]
+        PE[MediaPipe Pose<br/>Estimation]
+        OD[Object Detector<br/>Phone/Book]
+        FR[Face Recognition<br/>HOG Features]
+    end
+    
+    subgraph "Data Layer"
+        DB[(SQLite Database)]
+        FS[File Storage<br/>Images/Videos]
+    end
+    
+    WB -->|HTTP/WebSocket| FL
+    WC -->|Video Stream| RT
+    
+    FL --> AUTH
+    FL --> SM
+    FL --> CM
+    FL --> AM
+    FL --> WS
+    
+    SM --> BD
+    SM --> YT
+    SM --> FR
+    
+    BD --> PE
+    BD --> OD
+    BD --> YT
+    
+    AUTH --> DB
+    SM --> DB
+    CM --> DB
+    AM --> DB
+    FR --> DB
+    FR --> FS
+    
+    DB -.->|Analytics| WB
+    WS -.->|Real-time Updates| WB
+        </div>
+    </div>
+
+    <!-- ER Diagram -->
+    <div class="diagram-container">
+        <div class="diagram-title">2. Database Schema (ER Diagram)</div>
+        
+        <div class="mermaid">
+erDiagram
+    STUDENTS ||--o{ FRAME_DATA : tracked_in
+    ADMINS ||--o{ SESSIONS : creates
+    SESSIONS ||--o{ FRAME_DATA : contains
+    SESSIONS ||--o{ ANALYTICS_SNAPSHOTS : generates
+    SESSIONS }o--|| CLASSROOMS : belongs_to
+    CLASSROOMS ||--o{ CLASSROOM_STUDENTS : contains
+    FACE_STUDENTS ||--o{ CLASSROOM_STUDENTS : enrolled_in
+    FACE_STUDENTS ||--o{ ATTENDANCE_RECORDS : marked_for
+
+    STUDENTS {
+        int id PK
+        string full_name
+        string email UK
+        string username UK
+        string password
+        timestamp created_at
+    }
+
+    FACE_STUDENTS {
+        int id PK
+        string student_name
+        string roll_number
+        blob face_encoding
+        string photo_path
+        timestamp created_at
+    }
+
+    ADMINS {
+        int id PK
+        string full_name
+        string email UK
+        string username UK
+        string password
+        timestamp created_at
+    }
+
+    SESSIONS {
+        int id PK
+        string session_id UK
+        string classroom_name
+        int classroom_id FK
+        timestamp start_time
+        timestamp end_time
+        string status
+    }
+
+    FRAME_DATA {
+        int id PK
+        int session_id FK
+        int student_id FK
+        string behavior
+        real confidence
+        timestamp timestamp
+    }
+
+    ANALYTICS_SNAPSHOTS {
+        int id PK
+        int session_id FK
+        int total_students
+        int attentive_count
+        int distracted_count
+        real attention_percentage
+        timestamp timestamp
+    }
+
+    CLASSROOMS {
+        int id PK
+        string classroom_name UK
+        string description
+        string share_code
+        timestamp created_at
+    }
+
+    CLASSROOM_STUDENTS {
+        int id PK
+        int classroom_id FK
+        int student_id FK
+        timestamp added_at
+    }
+
+    ATTENDANCE_RECORDS {
+        int id PK
+        string session_id
+        int student_id FK
+        string student_name
+        real confidence
+        timestamp timestamp
+    }
+        </div>
+    </div>
+
+    <!-- User Login Flow -->
+    <div class="diagram-container">
+        <div class="diagram-title">3. User Authentication Flow</div>
+        
+        <div class="mermaid">
+flowchart TD
+    Start([User Visits System]) --> Choice{User Type?}
+    
+    Choice -->|New User| Register[Navigate to Register Page]
+    Choice -->|Existing User| Login[Navigate to Login Page]
+    
+    Register --> SelectRole{Select Role}
+    SelectRole -->|Admin| AdminReg[Fill Admin Registration Form]
+    SelectRole -->|Student| StudentReg[Fill Student Registration Form]
+    
+    AdminReg --> ValidateAdmin{Validate Input}
+    StudentReg --> ValidateStudent{Validate Input}
+    
+    ValidateAdmin -->|Invalid| ErrorAdmin[Show Error Message]
+    ValidateStudent -->|Invalid| ErrorStudent[Show Error Message]
+    
+    ErrorAdmin --> AdminReg
+    ErrorStudent --> StudentReg
+    
+    ValidateAdmin -->|Valid| HashPass1[Hash Password]
+    ValidateStudent -->|Valid| HashPass2[Hash Password]
+    
+    HashPass1 --> SaveAdmin[Save to Admins Table]
+    HashPass2 --> SaveStudent[Save to Students Table]
+    
+    SaveAdmin --> RegSuccess[Registration Success]
+    SaveStudent --> RegSuccess
+    
+    RegSuccess --> Login
+    
+    Login --> EnterCreds[Enter Username & Password]
+    EnterCreds --> SelectLoginRole{Select Role}
+    
+    SelectLoginRole -->|Admin| AuthAdmin[Authenticate Admin]
+    SelectLoginRole -->|Student| AuthStudent[Authenticate Student]
+    
+    AuthAdmin --> CheckAdmin{Valid Credentials?}
+    AuthStudent --> CheckStudent{Valid Credentials?}
+    
+    CheckAdmin -->|No| LoginError1[Show Error]
+    CheckStudent -->|No| LoginError2[Show Error]
+    
+    LoginError1 --> EnterCreds
+    LoginError2 --> EnterCreds
+    
+    CheckAdmin -->|Yes| CreateAdminSession[Create Admin Session]
+    CheckStudent -->|Yes| CreateStudentSession[Create Student Session]
+    
+    CreateAdminSession --> AdminDash[Redirect to Admin Dashboard]
+    CreateStudentSession --> StudentDash[Redirect to Student Dashboard]
+    
+    AdminDash --> End([End])
+    StudentDash --> End
+        </div>
+    </div>
+
+    <!-- Behavior Detection Sequence -->
+    <div class="diagram-container">
+        <div class="diagram-title">4. Behavior Detection Pipeline</div>
+        
+        <div class="mermaid">
+sequenceDiagram
+    participant VideoThread
+    participant YOLO
+    participant CNN
+    participant MediaPipe
+    participant Database
+    participant WebSocket
+    participant UI
+    
+    VideoThread->>YOLO: get_tracks(frame)
+    YOLO->>YOLO: Detect persons
+    YOLO->>YOLO: Track with DeepSORT
+    YOLO-->>VideoThread: tracked_persons[]
+    
+    loop For each person
+        VideoThread->>VideoThread: Extract ROI & Preprocess
+        VideoThread->>VideoThread: Add to buffer
+        
+        alt buffer_size >= 16
+            VideoThread->>CNN: predict_behavior(frames)
+            CNN-->>VideoThread: cnn_behavior, confidence
+            
+            par Parallel Processing
+                VideoThread->>MediaPipe: detect_pose(frame, bbox)
+                MediaPipe-->>VideoThread: pose_behavior
+            end
+            
+            VideoThread->>VideoThread: combine_predictions()
+            VideoThread->>VideoThread: temporal_smoothing()
+        end
+    end
+    
+    VideoThread->>WebSocket: emit('video_frame', frame)
+    WebSocket->>UI: Display frame
+    
+    VideoThread->>Database: Save analytics
+    VideoThread->>WebSocket: emit('analytics_update')
+    WebSocket->>UI: Update charts
+        </div>
+    </div>
+
+    <!-- Deployment Architecture -->
+    <div class="diagram-container">
+        <div class="diagram-title">5. Deployment Architecture</div>
+        
+        <div class="mermaid">
+graph TB
+    subgraph "Client Devices"
+        Browser1[Admin Browser]
+        Browser2[Student Browser]
+        Webcam[USB Webcam]
+    end
+    
+    subgraph "Application Server"
+        subgraph "Flask Application"
+            WebServer[Flask Web Server<br/>Port: 5000]
+            SocketIO[SocketIO Server]
+        end
+        
+        subgraph "AI/ML Services"
+            BehaviorDetector[Behavior Detector<br/>3D CNN Model]
+            YOLOTracker[YOLO Tracker]
+            FaceRecognition[Face Recognition]
+        end
+    end
+    
+    subgraph "Data Storage"
+        Database[(SQLite Database)]
+        FileStorage[File System<br/>Photos & Videos]
+    end
+    
+    Browser1 -->|HTTPS/WSS| WebServer
+    Browser2 -->|HTTPS/WSS| WebServer
+    Webcam -->|Video Stream| Browser1
+    
+    WebServer --> SocketIO
+    WebServer --> BehaviorDetector
+    WebServer --> YOLOTracker
+    WebServer --> FaceRecognition
+    
+    BehaviorDetector --> Database
+    YOLOTracker --> Database
+    FaceRecognition --> Database
+    FaceRecognition --> FileStorage
+    
+    SocketIO -.->|Real-time| Browser1
+    SocketIO -.->|Real-time| Browser2
+        </div>
+    </div>
+
+    <!-- Use Case Diagram -->
+    <div class="diagram-container">
+        <div class="diagram-title">6. System Use Cases</div>
+        
+        <div class="mermaid">
+graph TB
+    subgraph "Classroom Activity Monitoring System"
+        UC1[Login to System]
+        UC2[Start Live Monitoring]
+        UC3[Mark Attendance]
+        UC4[View Analytics]
+        UC5[Manage Classrooms]
+        UC6[Register Student Face]
+        UC7[View Attendance Records]
+        UC8[Detect Behaviors]
+        UC9[Generate Reports]
+    end
+    
+    Admin([Admin]) --> UC1
+    Admin --> UC2
+    Admin --> UC3
+    Admin --> UC4
+    Admin --> UC5
+    Admin --> UC6
+    Admin --> UC9
+    
+    Student([Student]) --> UC1
+    Student --> UC4
+    Student --> UC7
+    
+    UC2 --> UC8
+    UC3 --> UC6
+        </div>
+    </div>
+
+    <!-- Data Flow -->
+    <div class="diagram-container">
+        <div class="diagram-title">7. Data Flow Diagram</div>
+        
+        <div class="mermaid">
+flowchart LR
+    subgraph Input
+        Camera[Video Camera]
+        Admin[Admin User]
+    end
+    
+    subgraph Processing
+        VideoProc[Video Processing]
+        PersonDet[Person Detection]
+        BehaviorDet[Behavior Detection]
+        FaceRec[Face Recognition]
+        Analytics[Analytics Engine]
+    end
+    
+    subgraph Storage
+        SessionDB[(Sessions)]
+        DetectionDB[(Detections)]
+        AttendanceDB[(Attendance)]
+    end
+    
+    subgraph Output
+        Dashboard[Dashboard UI]
+        Reports[Reports]
+    end
+    
+    Camera -->|Video Stream| VideoProc
+    VideoProc -->|Frames| PersonDet
+    PersonDet -->|Tracked Persons| BehaviorDet
+    VideoProc -->|Frames| FaceRec
+    
+    BehaviorDet -->|Behaviors| DetectionDB
+    FaceRec -->|Matches| AttendanceDB
+    VideoProc -->|Session Info| SessionDB
+    
+    DetectionDB -->|Data| Analytics
+    AttendanceDB -->|Data| Analytics
+    SessionDB -->|Data| Analytics
+    
+    Analytics -->|Metrics| Dashboard
+    Analytics -->|Data| Reports
+    
+    Dashboard --> Admin
+    Reports --> Admin
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'default',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            },
+            sequence: {
+                useMaxWidth: true
+            },
+            er: {
+                useMaxWidth: true
+            }
+        });
+    </script>
+</body>
+</html>
