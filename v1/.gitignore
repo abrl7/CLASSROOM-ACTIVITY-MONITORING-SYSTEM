@@ -1,0 +1,39 @@
+# Virtual environments (platform-specific; recreate with requirements.txt)
+venv/
+.venv/
+
+# Python caches
+__pycache__/
+*.pyc
+.hypothesis/
+.ipynb_checkpoints/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+
+# Local secrets / test accounts
+.env
+demo_credentials.txt
+.secret_key
+
+# ---- Large files (not suitable for git) ----
+# Trained model: download it from the GitHub Release (see README)
+models/trained_models/*.pth
+# Preprocessed training data: regenerate with src/data_preprocessor.ipynb
+data/processed/
+data/edunet_dataset/
+
+# ---- Personal data (never published) ----
+# Database: accounts, password hashes, face encodings. Created fresh on first run.
+database/*.db
+database/*.db.*
+database/*.backup
+# Videos and photos of real people
+data/test_samples/*
+!data/test_samples/.gitkeep
+data/face_samples/*
+!data/face_samples/.gitkeep
+static/uploads/students/*
+!static/uploads/students/.gitkeep
+frame_visualizations/*.jpg
