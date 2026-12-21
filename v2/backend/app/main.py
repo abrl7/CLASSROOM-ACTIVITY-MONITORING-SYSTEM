@@ -3,25 +3,27 @@ from pydantic import BaseModel, Field
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError,IntegrityError
 
 import logging
 
 
 from app.database import get_db
+from app.models import Classroom
+from app.schemas.classroom import ClassroomCreate, ClassroomRead
 
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="CAM System API")
 
+DbSession = Annotated[Session, Depends(get_db)]
+
 classrooms = []  # temporary, replaced by PostgreSQL later
 
 
-class ClassroomCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=100)
-    capacity: int = Field(gt=0)
+
 
 
 @app.get("/health")
@@ -29,22 +31,28 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/classrooms")
-def list_classrooms():
-    return classrooms
+@app.get("/classrooms", response_model=list[ClassroomRead])
+def list_classrooms(db: DbSession):
+    return db.scalars(select(Classroom).order_by(Classroom.id)).all()
 
-@app.get("/classrooms/{classroom_id}")
-def get_classroom(classroom_id: int):
-    for classroom in classrooms:
-        if classroom["id"] == classroom_id:
-            return classroom
-    raise HTTPException(status_code=404, detail="Classroom not found")
+@app.post("/classrooms", response_model=ClassroomRead, status_code=201)
+def create_classroom(data: ClassroomCreate, db: DbSession):
+    try:
+        classroom = Classroom(**data.model_dump())
+        db.add(classroom)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Classroom already exists")
+    
+    db.refresh(classroom)
+    return classroom
 
-
-@app.post("/classrooms", status_code=201)
-def create_classroom(data: ClassroomCreate):
-    classroom = {"id": len(classrooms) + 1, **data.model_dump()}
-    classrooms.append(classroom)
+@app.get("/classrooms/{classroom_id}", response_model=ClassroomRead)
+def get_classroom(classroom_id:int,db:DbSession):
+    classroom=db.get(Classroom,classroom_id)
+    if classroom is None:
+        raise HTTPException(status_code=404, detail="Classroom not found")
     return classroom
 
 @app.get("/health/db")
