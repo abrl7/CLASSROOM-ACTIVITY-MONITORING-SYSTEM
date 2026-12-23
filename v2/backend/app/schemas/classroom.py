@@ -14,3 +14,9 @@ class ClassroomRead(BaseModel):
     name: str
     capacity: int
     created_at: datetime
+    
+class ClassroomUpdate(BaseModel):
+    name: str = Field(default=None, min_length=1, max_length=100)
+    capacity: int = Field(default=None, gt=0)
+
+    
