@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 router=APIRouter(prefix="/health", tags=["health"])
 
-@router.get("git add .")
+@router.get("")
 def health():
     return {"status": "ok"}
 
