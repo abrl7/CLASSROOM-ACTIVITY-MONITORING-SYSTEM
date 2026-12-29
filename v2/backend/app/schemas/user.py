@@ -21,3 +21,13 @@ class UserRead(BaseModel):
     name: str
     email: str
     created_at: datetime
+    
+    
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str = Field(max_length=128)
+    
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, email: EmailStr) -> EmailStr:
+        return email.lower()
