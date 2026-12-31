@@ -17,11 +17,16 @@ router = APIRouter(prefix="/classrooms/{classroom_id}/students", tags=["enrollme
 def enroll_student(classroom_id: int, data: EnrollmentCreate, db: DbSession, user: CurrentUser):
     classroom = find_classroom(classroom_id, db, user)
     student = find_student(data.student_id, db, user)
+    
+    #It's the race condition . With 39 enrolled, two requests could both count 39 and both add a student, giving 41. with_for_update() locks the classroom row, so the second request waits until the first commits, then counts 40.
     db.execute(select(Classroom.id).where(Classroom.id == classroom.id).with_for_update())
     enrolled = db.scalar(
     select(func.count()).select_from(Enrollment).where(Enrollment.classroom_id == classroom.id)
-)
-    if enrolled >= classroom.capacity:
+    )
+    capacity = db.scalar(
+    select(Classroom.capacity).where(Classroom.id == classroom.id).with_for_update()
+    )
+    if enrolled >= capacity:
         raise HTTPException(status_code=409, detail="Classroom is full")
     try:
         db.add(Enrollment(classroom_id=classroom.id, student_id=student.id, roll_number=data.roll_number))

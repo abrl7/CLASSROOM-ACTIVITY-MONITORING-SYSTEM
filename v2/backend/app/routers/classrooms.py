@@ -1,9 +1,9 @@
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select,func
 from sqlalchemy.exc import IntegrityError
 
 from app.dependencies import CurrentUser, DbSession
-from app.models import Classroom
+from app.models import Classroom,Enrollment
 from app.schemas.classroom import ClassroomCreate, ClassroomRead, ClassroomUpdate
 
 router = APIRouter(prefix="/classrooms", tags=["classrooms"])
@@ -43,6 +43,15 @@ def update_classroom(classroom_id:int,data:ClassroomUpdate,db:DbSession, user: C
     classroom=find_classroom(classroom_id,db,user)
     
     changes=data.model_dump(exclude_unset=True)# exclude_unset=True, user ley edit garna khojeko matra change hunxa, aru chai j xa tei rahanxa, yo navako vaye null janxa aru value
+    
+    if "capacity" in changes:#enrolled students vanda thorai capacity set garna khojeko vaye 409 error aauxa
+        db.execute(select(Classroom.id).where(Classroom.id == classroom.id).with_for_update())
+        enrolled = db.scalar(
+        select(func.count()).select_from(Enrollment).where(Enrollment.classroom_id == classroom.id)
+    )
+        if changes["capacity"] < enrolled:
+            raise HTTPException(status_code=409, detail=f"Classroom already has {enrolled} students")
+        
     for key,value in changes.items():
         setattr(classroom,key,value)
     

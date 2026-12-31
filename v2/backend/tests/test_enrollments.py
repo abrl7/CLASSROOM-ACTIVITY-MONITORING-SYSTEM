@@ -69,3 +69,28 @@ def test_duplicate_roll_number_in_same_classroom_is_not_allowed(make_client):
     response2=client.post(f"/classrooms/{classroom['id']}/students",json={"student_id":student2["id"],"roll_number":"1"})
     assert response2.status_code==409
     
+def test_maximum_capacity_of_classroom_is_enforced(make_client):
+    client=make_client("asha")
+    classroom=client.post("/classrooms", json={"name":"bce1","capacity":1}).json()
+    student1=client.post("/students",json={"name":"abiral"}).json()
+    student2=client.post("/students",json={"name":"sita"}).json()
+    response1=client.post(f"/classrooms/{classroom['id']}/students",json={"student_id":student1["id"],"roll_number":"1"})
+    assert response1.status_code==201
+    response2=client.post(f"/classrooms/{classroom['id']}/students",json={"student_id":student2["id"],"roll_number":"2"})
+    assert response2.status_code==409
+   
+   
+def test_capacity_patch(make_client):
+    client=make_client("ahsa")
+    classroom=client.post("/classrooms",json={"name":"bce1","capacity":5}).json()
+    student1=client.post("/students",json={"name":"abiral"}).json()
+    student2=client.post("/students",json={"name":"sita"}).json()
+    response1=client.post(f"/classrooms/{classroom['id']}/students",json={"student_id":student1["id"],"roll_number":"1"})
+    assert response1.status_code==201
+    response2=client.post(f"/classrooms/{classroom['id']}/students",json={"student_id":student2["id"],"roll_number":"2"})
+    assert response2.status_code==201
+    response3=client.patch(f"/classrooms/{classroom['id']}",json={"capacity":1})
+    assert response3.status_code==409
+    response4=client.patch(f"/classrooms/{classroom['id']}",json={"capacity":2})
+    assert response4.status_code==200
+    
