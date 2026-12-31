@@ -91,6 +91,8 @@ def test_capacity_patch(make_client):
     assert response2.status_code==201
     response3=client.patch(f"/classrooms/{classroom['id']}",json={"capacity":1})
     assert response3.status_code==409
+    response5=client.get(f"/classrooms/{classroom['id']}")
+    assert response5.json()["capacity"]==5
     response4=client.patch(f"/classrooms/{classroom['id']}",json={"capacity":2})
     assert response4.status_code==200
     
