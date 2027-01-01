@@ -3,7 +3,7 @@ from sqlalchemy import select,func
 from sqlalchemy.exc import IntegrityError
 
 from app.dependencies import CurrentUser, DbSession
-from app.models import Classroom,Enrollment
+from app.models import Classroom,Enrollment,ClassSession
 from app.schemas.classroom import ClassroomCreate, ClassroomRead, ClassroomUpdate
 
 router = APIRouter(prefix="/classrooms", tags=["classrooms"])
@@ -70,7 +70,15 @@ def update_classroom(classroom_id:int,data:ClassroomUpdate,db:DbSession, user: C
 @router.delete("/{classroom_id}",status_code=204)
 def delete_classroom(classroom_id:int,db:DbSession, user: CurrentUser):
    classroom=find_classroom(classroom_id,db,user)
-   db.delete(classroom)
-   db.commit()
+   query=select(ClassSession).where(ClassSession.classroom_id==classroom.id)
+   session=db.scalars(query).first()
+   if session:
+       raise HTTPException(status_code=409, detail="Cannot delete classroom with existing sessions")
+   try:
+        db.delete(classroom)
+        db.commit()
+   except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Cannot delete classroom")
    return
     
